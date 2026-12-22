@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chromatic Bloom — Ketpesh</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #060d12;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #e6f0f8;
+      user-select: none; -webkit-user-select: none;
+    }
+    #glcanvas {
+      display: block; position: fixed; inset: 0; width: 100vw; height: 100vh;
+    }
+    #panel {
+      position: fixed; top: 16px; right: 16px; z-index: 20; width: 276px;
+      max-height: calc(100vh - 32px); overflow-y: auto;
+      padding: 14px 15px 15px; border-radius: 14px;
+      background: rgba(8, 16, 24, 0.78);
+      border: 1px solid rgba(180, 215, 255, 0.14);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #panel.hidden { opacity: 0; pointer-events: none; transform: translateY(-8px); }
+    .p-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .p-title { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #f0f6fc; }
+    .p-hint { font-size: 10px; color: rgba(200, 220, 240, 0.5); }
+    .presets { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 12px; }
+    .preset-btn {
+      appearance: none; border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04); color: #dce8f5;
+      font-size: 11px; padding: 6px 8px; border-radius: 8px; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .preset-btn:hover { background: rgba(255, 255, 255, 0.1); }
+    .preset-btn.active { border-color: rgba(145, 200, 255, 0.65); background: rgba(120, 175, 255, 0.18); }
+    .colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+    .color-box { display: flex; flex-direction: column; gap: 4px; font-size: 10px; color: rgba(210, 225, 240, 0.72); }
+    .color-box input { width: 100%; height: 26px; border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; background: transparent; cursor: pointer; padding: 0; }
+    .ctrl { margin-bottom: 9px; }
+    .ctrl-top { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px; color: rgba(220, 232, 245, 0.78); }
+    .ctrl-top span:last-child { font-variant-numeric: tabular-nums; color: #f8fbff; }
+    input[type="range"] { width: 100%; accent-color: #8cc4ff; cursor: pointer; }
+    .exports { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .exp-btn {
+      appearance: none; border: 1px solid rgba(140, 196, 255, 0.28);
+      background: rgba(100, 160, 255, 0.12); color: #eef6ff;
+      font-size: 10px; padding: 6px 4px; border-radius: 7px; cursor: pointer;
+    }
+    .exp-btn:hover { background: rgba(100, 160, 255, 0.25); }
+    .ketpesh-signature {
+      position: fixed; right: 16px; bottom: 12px; z-index: 5;
+      pointer-events: none; user-select: none; -webkit-user-select: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px; font-weight: 500; letter-spacing: 0.12em;
+      color: rgba(255, 255, 255, 0.18);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="glcanvas"></canvas>
+
+  <aside id="panel">
+    <div class="p-head">
+      <span class="p-title">Chromatic Bloom</span>
+      <span class="p-hint">Press H to hide</span>
+    </div>
+    <div class="presets" id="presets"></div>
+    <div class="colors">
+      <label class="color-box">Petal<input type="color" id="cPetal" value="#6ba8eb" /></label>
+      <label class="color-box">Backlight<input type="color" id="cWarm" value="#f5b89e" /></label>
+      <label class="color-box">Core<input type="color" id="cCore" value="#4c5cff" /></label>
+    </div>
+    <div id="sliders"></div>
+    <div class="exports">
+      <button class="exp-btn" data-w="3840" data-h="2160">4K PNG</button>
+      <button class="exp-btn" data-w="2560" data-h="1440">QHD PNG</button>
+      <button class="exp-btn" data-w="1290" data-h="2796">Mobile</button>
+    </div>
+  </aside>
+
+  <div class="ketpesh-signature" aria-hidden="true">@ketpesh</div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const PRESETS = [
+        { id: "chromatic_frost", name: "Chromatic Frost", petal: "#6faeea", warm: "#f7bc9c", core: "#4954ff", bg: "#060e14" },
+        { id: "calla_mist",      name: "Calla Mist",      petal: "#c8dfd4", warm: "#fff0d9", core: "#5c8c7a", bg: "#081210" },
+        { id: "sakura_dusk",     name: "Sakura Dusk",     petal: "#d58cd9", warm: "#ffd0c2", core: "#5e3aff", bg: "#0d0814" },
+        { id: "solar_orchid",    name: "Solar Orchid",    petal: "#e38c6e", warm: "#ffe29e", core: "#a8325a", bg: "#12090a" },
+        { id: "bioluminescent",  name: "Bioluminescent",  petal: "#4ce6d4", warm: "#b8fff0", core: "#1d58ff", bg: "#040d12" },
+        { id: "nocturne_pearl",  name: "Nocturne Pearl",  petal: "#9eb8d9", warm: "#eef5ff", core: "#43537d", bg: "#070a10" }
+      ];
+
+      const CONFIG = {
+        activePreset: "chromatic_frost",
+        petalColor: "#6faeea",
+        warmColor: "#f7bc9c",
+        coreColor: "#4954ff",
+        bgColor: "#060e14",
+        bloomScale: 1.0,
+        swaySpeed: 1.0,
+        petalOpen: 1.0,
+        frostedGrain: 0.72,
+        backlightGlow: 1.05,
+        depthBlur: 0.65,
+        pollenAmount: 0.55,
+        mouseInfluence: 1.0,
+        audioReactive: true,
+        audioSensitivity: 1.0,
+        fpsLimit: 0,
+        panelAutoHideMs: 3200
+      };
+
+      const state = {
+        time: 1.8,
+        mouseX: 0, mouseY: 0,
+        targetMouseX: 0, targetMouseY: 0,
+        pulse: 0,
+        audioBass: 0, targetAudioBass: 0,
+        audioPeakTracker: 0.14, audioSlowAvg: 0.1
+      };
+
+      function hexToRgb(hex) {
+        const clean = String(hex || "#ffffff").replace("#", "");
+        const n = parseInt(clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean, 16);
+        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+      }
+
+      function weColorToHex(str) {
+        if (!str || typeof str !== "string") return null;
+        const p = str.trim().split(/\s+/).map(Number);
+        if (p.length < 3 || p.some(v => !Number.isFinite(v))) return null;
+        const toH = v => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, "0");
+        return "#" + toH(p[0]) + toH(p[1]) + toH(p[2]);
+      }
+
+      const canvas = document.getElementById("glcanvas");
+      const gl = canvas.getContext("webgl", { antialias: true, alpha: false, preserveDrawingBuffer: true });
+
+      const VS = `
+        attribute vec2 aPos;
+        varying vec2 vUv;
+        void main() {
+          vUv = aPos * 0.5 + 0.5;
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }
+      `;
+
+      const FS = `
+        precision highp float;
+        varying vec2 vUv;
+
+        uniform vec2 uRes;
+        uniform float uTime;
+        uniform vec2 uMouse;
+        uniform float uPulse;
+        uniform float uAudio;
+
+        uniform vec3 uPetal;
+        uniform vec3 uWarm;
+        uniform vec3 uCore;
+        uniform vec3 uBg;
+
+        uniform float uScale;
+        uniform float uSway;
+        uniform float uOpen;
+        uniform float uGrain;
+        uniform float uGlow;
+        uniform float uBlur;
+        uniform float uPollen;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(234.34, 435.345));
+          p += dot(p, p + 34.23);
+          return fract(p.x * p.y);
+        }
+
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float a = hash21(i);
+          float b = hash21(i + vec2(1.0, 0.0));
+          float c = hash21(i + vec2(0.0, 1.0));
+          float d = hash21(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          mat2 m = mat2(0.8, -0.6, 0.6, 0.8);
+          for (int i = 0; i < 4; i++) {
+            v += a * noise(p);
+            p = m * p * 2.04;
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        mat2 rot(float a) {
+          float c = cos(a), s = sin(a);
+          return mat2(c, -s, s, c);
+        }
+
+        // Sculpted translucent organic petal evaluator
+        // Returns vec4(rgb, alpha)
+        vec4 evalPetal(
+          vec2 p, vec2 origin, float angle, float len, float wid,
+          float curve, float softness, float warmSide, float depthDim, float seed
+        ) {
+          vec2 q = p - origin;
+          q = rot(-angle) * q;
+
+          // Normalize along petal length y in [0, len]
+          float t = q.y / len;
+          // Gentle organic bend along length
+          float bend = curve * t * t * len * 0.45;
+          q.x -= bend;
+
+          // Teardrop / lily petal half-width profile (smoothly rounded sculptural tip)
+          float tc = clamp(t, 0.0, 1.0);
+          float profile = sin(pow(tc, 0.64) * 3.14159265);
+          profile *= mix(0.30, 1.0, smoothstep(0.0, 0.22, tc));
+          float hw = max(0.001, profile * wid);
+
+          // Signed-like normalized distance from petal interior
+          float nx = q.x / hw;
+          float insideY = smoothstep(-0.03, 0.05, t) * (1.0 - smoothstep(0.96, 1.02 + softness * 0.22, t));
+
+          float edgeW = 0.055 + softness * 0.42;
+          float edgeMask = 1.0 - smoothstep(1.0 - edgeW, 1.0 + edgeW * 0.9, abs(nx));
+          float tipFade = 1.0 - smoothstep(0.90 - softness * 0.14, 1.01 + softness * 0.16, t);
+          float baseFade = smoothstep(-0.02, 0.14, t);
+          float alpha = edgeMask * tipFade * baseFade * insideY;
+
+          if (alpha < 0.002) return vec4(0.0);
+
+          // 3D cupped surface shading & delicate veins
+          float cup = sqrt(max(0.0, 1.0 - clamp(nx * nx, 0.0, 1.0)));
+          float vein = sin(nx * 14.0 + fbm(vec2(nx * 3.5, t * 6.0 + seed)) * 2.2) * 0.5 + 0.5;
+          vein = mix(0.92, 1.08, vein * (1.0 - t * 0.35));
+
+          // Fine tactile frosted micro-stipple (silky photographic grain on petals)
+          vec2 stippleUv = gl_FragCoord.xy * 0.95 + vec2(seed * 73.1, seed * 29.7);
+          float stip1 = hash21(floor(stippleUv));
+          float stip2 = hash21(floor(stippleUv * 0.55 + 17.3));
+          float frost = mix(stip1, stip2, 0.38);
+
+          // Chromatic iridescent gradient across the petal:
+          // Deep cobalt core at base -> sky blue mid -> warm peach backlight on one side -> lavender-pink rim
+          float coreMix = smoothstep(0.45, 0.0, t) * (0.65 + 0.35 * cup);
+          float warmMask = smoothstep(-0.35, 0.85, nx * warmSide + (1.0 - t) * 0.25);
+          warmMask *= smoothstep(0.05, 0.88, t);
+
+          // Rim & tip luminous backlight
+          float rim = smoothstep(0.58, 0.98, abs(nx)) * smoothstep(0.18, 0.9, t);
+          float tipRim = smoothstep(0.62, 0.98, t) * (0.55 + 0.45 * cup);
+
+          // Subtle animated chromatic drift
+          float wave = 0.5 + 0.5 * sin(uTime * 0.55 + seed * 2.1 + t * 2.8);
+
+          vec3 col = mix(uPetal, uWarm, clamp(warmMask * (0.62 + 0.22 * wave), 0.0, 0.92));
+          // Lavender-pink iridescent sheen on upper rim
+          vec3 rimTint = mix(uWarm, vec3(0.86, 0.72, 1.0), 0.48);
+          col = mix(col, rimTint, clamp((rim * 0.65 + tipRim * 0.55) * uGlow, 0.0, 0.85));
+          // Deep luminous cobalt-indigo base heart
+          col = mix(col, uCore, clamp(coreMix * 0.88, 0.0, 0.92));
+
+          // Subsurface glow & translucency modulation
+          float subsurface = (0.55 + 0.55 * cup) * vein * (0.88 + 0.24 * uGlow + uPulse * 0.35 + uAudio * 0.32);
+          col *= subsurface;
+
+          // Apply frosted stipple directly into petal luminance & micro-alpha
+          float grainAmt = uGrain * (0.28 + 0.24 * (1.0 - cup) + 0.16 * rim) * (1.0 - softness * 0.65);
+          col *= 1.0 + (frost - 0.5) * grainAmt * 1.45;
+          col += rimTint * (rim * 0.28 + tipRim * 0.22) * uGlow * (0.85 + 0.3 * frost);
+
+          // Depth dimming for rear petals
+          col *= depthDim;
+          float finalAlpha = clamp(alpha * (0.84 + 0.16 * cup) * (1.0 - (1.0 - frost) * grainAmt * 0.25), 0.0, 0.96);
+          return vec4(col, finalAlpha);
+        }
+
+        void main() {
+          vec2 uv = vUv;
+          vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);
+
+          // Subtle mouse 3D tilt & parallax
+          vec2 mOff = uMouse * 0.055;
+          p -= mOff * 0.5;
+          p /= max(0.35, uScale);
+
+          // Organic breathing & sway
+          float t = uTime * uSway;
+          float sway = sin(t * 0.65) * 0.045 + sin(t * 1.25 + 1.1) * 0.018 + uMouse.x * 0.08;
+          float breathe = 1.0 + sin(t * 0.9) * 0.028 + uAudio * 0.05 + uPulse * 0.045;
+          float open = uOpen * breathe;
+
+          // Deep atmospheric dark teal-navy background with very soft radial aura
+          vec3 bg = uBg;
+          float aura = exp(-dot(p - vec2(0.02, 0.04), p - vec2(0.02, 0.04)) * 3.4);
+          bg += mix(uCore, uPetal, 0.45) * aura * (0.14 * uGlow + uAudio * 0.08 + uPulse * 0.1);
+          // Soft vignette
+          float vig = 1.0 - 0.32 * dot(uv - 0.5, uv - 0.5) * 2.2;
+          vec3 col = bg * vig;
+
+          // Flower anchor point
+          vec2 base = vec2(-0.04 + sway * 0.22, -0.10 + sin(t * 0.8) * 0.012);
+
+          // Slender curved botanical stem descending smoothly to bottom
+          if (p.y < base.y + 0.03) {
+            float sy = clamp((base.y - p.y) / 0.55, 0.0, 1.0);
+            float stemCurve = base.x - sin(sy * 2.2) * 0.042 + sy * sy * 0.055;
+            float stemDist = abs(p.x - stemCurve);
+            float stemW = mix(0.009, 0.014, sy);
+            float stemMask = 1.0 - smoothstep(stemW * 0.5, stemW * 1.65, stemDist);
+            float stemFade = smoothstep(1.0, 0.12, sy);
+            float stemRim = smoothstep(0.0, stemW, p.x - stemCurve + stemW * 0.4) * smoothstep(0.45, 0.0, sy);
+            vec3 stemCol = mix(uBg * 0.55, uCore * 0.55 + uPetal * 0.2, 0.25 + 0.55 * stemRim);
+            col = mix(col, stemCol, stemMask * stemFade * 0.92);
+          }
+
+          // Soft-focus back petals (dreamy bokeh depth like Image 1)
+          float blurAmt = uBlur;
+
+          // Back-right lower misty petal
+          vec4 pBack1 = evalPetal(
+            p, base + vec2(0.01, -0.01),
+            -1.08 * open + sway * 0.85,
+            0.34, 0.088,
+            -0.32, 0.34 + blurAmt * 0.55,
+            1.0, 0.72, 1.1
+          );
+          col = mix(col, pBack1.rgb, pBack1.a * 0.88);
+
+          // Back-right upper soft glowing peach-blue petal
+          vec4 pBack2 = evalPetal(
+            p, base + vec2(0.015, 0.0),
+            -0.78 * open + sway * 0.9 + sin(t * 0.85 + 0.8) * 0.025,
+            0.35, 0.095,
+            -0.18, 0.22 + blurAmt * 0.42,
+            -1.0, 0.84, 2.3
+          );
+          col = mix(col, pBack2.rgb, pBack2.a * 0.92);
+
+          // Far-left slender backlit sky-blue petal
+          vec4 pLeft = evalPetal(
+            p, base + vec2(-0.005, 0.0),
+            0.76 * open + sway * 1.1 - sin(t * 0.92 + 0.4) * 0.028,
+            0.38, 0.092,
+            0.35, 0.06 + blurAmt * 0.14,
+            1.0, 0.94, 3.7
+          );
+          col = mix(col, pLeft.rgb, pLeft.a);
+
+          // Tall central sculptural hero petal (peach-left -> frosted blue-right -> violet top rim)
+          vec4 pCenter = evalPetal(
+            p, base,
+            0.14 * open + sway * 1.0 + sin(t * 0.75) * 0.02,
+            0.46, 0.155,
+            0.14, 0.035,
+            -1.0, 1.04, 4.9
+          );
+          col = mix(col, pCenter.rgb, pCenter.a);
+
+          // Foreground sweeping right-tilted frosted petal overlapping the center
+          vec4 pFront = evalPetal(
+            p, base + vec2(0.006, -0.004),
+            -0.48 * open + sway * 1.05 + sin(t * 0.8 + 1.9) * 0.026,
+            0.40, 0.145,
+            -0.28, 0.035,
+            -0.85, 1.0, 6.2
+          );
+          col = mix(col, pFront.rgb, pFront.a);
+
+          // Luminous inner throat glow where all petals converge
+          float heart = exp(-dot(p - (base + vec2(0.0, 0.045)), p - (base + vec2(0.0, 0.045))) * 58.0);
+          col += mix(uCore, uWarm, 0.35) * heart * (0.45 * uGlow + uAudio * 0.35 + uPulse * 0.45);
+
+          // Floating soft-focus luminous pollen / dew motes
+          if (uPollen > 0.01) {
+            for (int i = 0; i < 14; i++) {
+              float fi = float(i);
+              float h1 = hash21(vec2(fi * 13.7, 4.2));
+              float h2 = hash21(vec2(fi * 7.3, 19.8));
+              float py = fract(h2 + uTime * (0.018 + h1 * 0.022) * max(0.25, uSway)) * 1.3 - 0.65;
+              float px = (h1 - 0.5) * 1.15 + sin(uTime * (0.4 + h2 * 0.5) + fi * 2.3) * 0.08;
+              float d = length(p - vec2(px, py));
+              float r = mix(0.004, 0.016, h1);
+              float twinkle = 0.45 + 0.55 * sin(uTime * (1.5 + h2 * 2.0) + fi * 4.1);
+              float mote = smoothstep(r * 2.2, 0.0, d) * twinkle * uPollen * (0.55 + uAudio * 0.6);
+              vec3 mCol = mix(uPetal, uWarm, h2);
+              col += mCol * mote * 0.65;
+            }
+          }
+
+          // Subtle film dither to prevent any dark banding
+          float dither = (hash21(gl_FragCoord.xy + fract(uTime)) - 0.5) * (0.014 + uGrain * 0.016);
+          col += dither;
+
+          // Filmic soft tone curve (low contrast, dreamy, no harsh black)
+          col = max(col, vec3(0.0));
+          col = col / (1.0 + col * 0.18);
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      function compile(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          throw new Error(gl.getShaderInfoLog(s));
+        }
+        return s;
+      }
+
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const locPos = gl.getAttribLocation(prog, "aPos");
+      gl.enableVertexAttribArray(locPos);
+      gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, 0, 0);
+
+      const U = {};
+      ["uRes", "uTime", "uMouse", "uPulse", "uAudio", "uPetal", "uWarm", "uCore", "uBg",
+       "uScale", "uSway", "uOpen", "uGrain", "uGlow", "uBlur", "uPollen"].forEach(k => {
+        U[k] = gl.getUniformLocation(prog, k);
+      });
+
+      function render(w, h) {
+        gl.viewport(0, 0, w, h);
+        gl.uniform2f(U.uRes, w, h);
+        gl.uniform1f(U.uTime, state.time);
+        gl.uniform2f(U.uMouse, state.mouseX * CONFIG.mouseInfluence, state.mouseY * CONFIG.mouseInfluence);
+        gl.uniform1f(U.uPulse, state.pulse);
+        gl.uniform1f(U.uAudio, CONFIG.audioReactive ? state.audioBass * CONFIG.audioSensitivity : 0.0);
+
+        const cP = hexToRgb(CONFIG.petalColor);
+        const cW = hexToRgb(CONFIG.warmColor);
+        const cC = hexToRgb(CONFIG.coreColor);
+        const cB = hexToRgb(CONFIG.bgColor);
+        gl.uniform3f(U.uPetal, cP[0], cP[1], cP[2]);
+        gl.uniform3f(U.uWarm, cW[0], cW[1], cW[2]);
+        gl.uniform3f(U.uCore, cC[0], cC[1], cC[2]);
+        gl.uniform3f(U.uBg, cB[0], cB[1], cB[2]);
+
+        gl.uniform1f(U.uScale, CONFIG.bloomScale);
+        gl.uniform1f(U.uSway, CONFIG.swaySpeed);
+        gl.uniform1f(U.uOpen, CONFIG.petalOpen);
+        gl.uniform1f(U.uGrain, CONFIG.frostedGrain);
+        gl.uniform1f(U.uGlow, CONFIG.backlightGlow);
+        gl.uniform1f(U.uBlur, CONFIG.depthBlur);
+        gl.uniform1f(U.uPollen, CONFIG.pollenAmount);
+
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.round(window.innerWidth * dpr));
+        canvas.height = Math.max(1, Math.round(window.innerHeight * dpr));
+      }
+
+      let rafId = null, lastMs = 0, lastRenderMs = 0, wePaused = false;
+      function tick(now) {
+        if (document.hidden || wePaused) { rafId = null; return; }
+        if (CONFIG.fpsLimit > 0 && lastRenderMs > 0 && now - lastRenderMs < 1000 / CONFIG.fpsLimit - 0.5) {
+          rafId = requestAnimationFrame(tick); return;
+        }
+        const dt = lastMs > 0 ? Math.min(0.05, Math.max(0, (now - lastMs) * 0.001)) : 1 / 60;
+        lastMs = now;
+        lastRenderMs = now;
+        state.time += dt;
+        const mLerp = 1 - Math.exp(-dt * 5.0);
+        state.mouseX += (state.targetMouseX - state.mouseX) * mLerp;
+        state.mouseY += (state.targetMouseY - state.mouseY) * mLerp;
+        state.pulse *= Math.exp(-dt * 2.4);
+        const aRate = state.targetAudioBass > state.audioBass ? 22.0 : 5.2;
+        state.audioBass += (state.targetAudioBass - state.audioBass) * (1 - Math.exp(-dt * aRate));
+
+        render(canvas.width, canvas.height);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function startLoop() {
+        if (rafId !== null || document.hidden || wePaused) return;
+        lastMs = 0; lastRenderMs = 0;
+        rafId = requestAnimationFrame(tick);
+      }
+      function stopLoop() {
+        if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+      }
+
+      window.addEventListener("resize", () => { resizeCanvas(); if (!document.hidden) render(canvas.width, canvas.height); });
+      document.addEventListener("visibilitychange", () => document.hidden ? stopLoop() : (resizeCanvas(), startLoop()));
+      window.addEventListener("pointermove", e => {
+        state.targetMouseX = Math.max(-1, Math.min(1, (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1));
+        state.targetMouseY = Math.max(-1, Math.min(1, -((e.clientY / Math.max(1, window.innerHeight)) * 2 - 1)));
+      }, { passive: true });
+      window.addEventListener("pointerdown", e => {
+        if (e.target.closest && e.target.closest("#panel")) return;
+        state.pulse = 1.0;
+      });
+
+      // UI Panel (auto-hidden in Wallpaper Engine)
+      const panel = document.getElementById("panel");
+      const presetsEl = document.getElementById("presets");
+      const slidersEl = document.getElementById("sliders");
+      const cPetal = document.getElementById("cPetal");
+      const cWarm = document.getElementById("cWarm");
+      const cCore = document.getElementById("cCore");
+
+      const SLIDERS = [
+        { k: "bloomScale",       label: "Bloom Scale",      min: 0.5, max: 1.6, step: 0.02, fmt: v => v.toFixed(2) },
+        { k: "swaySpeed",        label: "Sway Speed",       min: 0.0, max: 2.5, step: 0.05, fmt: v => v.toFixed(2) },
+        { k: "petalOpen",        label: "Petal Openness",   min: 0.6, max: 1.4, step: 0.02, fmt: v => v.toFixed(2) },
+        { k: "frostedGrain",     label: "Frosted Stipple",  min: 0.0, max: 1.4, step: 0.02, fmt: v => v.toFixed(2) },
+        { k: "backlightGlow",    label: "Backlight Glow",   min: 0.4, max: 1.8, step: 0.05, fmt: v => v.toFixed(2) },
+        { k: "depthBlur",        label: "Soft Depth Focus", min: 0.0, max: 1.4, step: 0.05, fmt: v => v.toFixed(2) },
+        { k: "pollenAmount",     label: "Pollen Motes",     min: 0.0, max: 1.4, step: 0.05, fmt: v => v.toFixed(2) },
+        { k: "mouseInfluence",   label: "Mouse Parallax",   min: 0.0, max: 2.0, step: 0.05, fmt: v => v.toFixed(2) },
+        { k: "audioSensitivity", label: "Audio Sensitivity",min: 0.0, max: 3.0, step: 0.05, fmt: v => v.toFixed(2) }
+      ];
+
+      const sliderMap = new Map();
+      for (const s of SLIDERS) {
+        const wrap = document.createElement("div");
+        wrap.className = "ctrl";
+        wrap.innerHTML = `<div class="ctrl-top"><span>${s.label}</span><span>${s.fmt(CONFIG[s.k])}</span></div><input type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${CONFIG[s.k]}">`;
+        const inp = wrap.querySelector("input");
+        const val = wrap.querySelector(".ctrl-top span:last-child");
+        inp.addEventListener("input", () => { CONFIG[s.k] = parseFloat(inp.value); val.textContent = s.fmt(CONFIG[s.k]); });
+        slidersEl.appendChild(wrap);
+        sliderMap.set(s.k, { inp, val, fmt: s.fmt });
+      }
+
+      function syncPresetButtons() {
+        presetsEl.querySelectorAll(".preset-btn").forEach(b => b.classList.toggle("active", b.dataset.id === CONFIG.activePreset));
+      }
+      function applyPreset(p) {
+        CONFIG.activePreset = p.id;
+        CONFIG.petalColor = p.petal; cPetal.value = p.petal;
+        CONFIG.warmColor = p.warm;   cWarm.value = p.warm;
+        CONFIG.coreColor = p.core;   cCore.value = p.core;
+        CONFIG.bgColor = p.bg;
+        syncPresetButtons();
+      }
+      for (const p of PRESETS) {
+        const b = document.createElement("button");
+        b.className = "preset-btn";
+        b.dataset.id = p.id;
+        b.textContent = p.name;
+        b.addEventListener("click", () => applyPreset(p));
+        presetsEl.appendChild(b);
+      }
+      syncPresetButtons();
+
+      cPetal.addEventListener("input", () => { CONFIG.petalColor = cPetal.value; CONFIG.activePreset = null; syncPresetButtons(); });
+      cWarm.addEventListener("input", () => { CONFIG.warmColor = cWarm.value; CONFIG.activePreset = null; syncPresetButtons(); });
+      cCore.addEventListener("input", () => { CONFIG.coreColor = cCore.value; CONFIG.activePreset = null; syncPresetButtons(); });
+
+      panel.querySelectorAll(".exp-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const ew = parseInt(btn.dataset.w, 10), eh = parseInt(btn.dataset.h, 10);
+          const ow = canvas.width, oh = canvas.height;
+          canvas.width = ew; canvas.height = eh;
+          render(ew, eh);
+          const link = document.createElement("a");
+          link.download = `chromatic-bloom-${ew}x${eh}.png`;
+          link.href = canvas.toDataURL("image/png");
+          link.click();
+          canvas.width = ow; canvas.height = oh;
+          render(ow, oh);
+        });
+      });
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const isPreview = urlParams.get("preview") === "1";
+      const isWE = typeof window.wallpaperRegisterAudioListener === "function" ||
+                   typeof window.wallpaperRequestRandomFileForTesting === "function" ||
+                   /WallpaperEngine/i.test(navigator.userAgent || "");
+
+      let autoHide = null;
+      function cancelHide() { if (autoHide) { clearTimeout(autoHide); autoHide = null; } }
+      panel.addEventListener("pointerenter", cancelHide);
+      window.addEventListener("keydown", e => {
+        if (!e.metaKey && !e.ctrlKey && !e.altKey && (e.key === "h" || e.key === "H")) {
+          cancelHide(); panel.classList.toggle("hidden");
+        }
+      });
+
+      // Wallpaper Engine properties bridge
+      let wePreset = "chromatic_frost";
+      const weCustom = { petal: CONFIG.petalColor, warm: CONFIG.warmColor, core: CONFIG.coreColor, bg: CONFIG.bgColor };
+      const WE_MAP = {
+        bloomscale: "bloomScale", swayspeed: "swaySpeed", petalopen: "petalOpen",
+        frostedgrain: "frostedGrain", backlightglow: "backlightGlow", depthblur: "depthBlur",
+        pollenamount: "pollenAmount", mouseinfluence: "mouseInfluence", audiosensitivity: "audioSensitivity"
+      };
+
+      window.wallpaperPropertyListener = {
+        applyUserProperties(props) {
+          if (!props) return;
+          if (props.petalcolor && props.petalcolor.value) { const h = weColorToHex(props.petalcolor.value); if (h) weCustom.petal = h; }
+          if (props.warmcolor && props.warmcolor.value) { const h = weColorToHex(props.warmcolor.value); if (h) weCustom.warm = h; }
+          if (props.corecolor && props.corecolor.value) { const h = weColorToHex(props.corecolor.value); if (h) weCustom.core = h; }
+          if (props.bgcolor && props.bgcolor.value) { const h = weColorToHex(props.bgcolor.value); if (h) weCustom.bg = h; }
+          if (props.preset && props.preset.value) wePreset = String(props.preset.value);
+
+          if (wePreset === "custom") {
+            CONFIG.petalColor = weCustom.petal; cPetal.value = weCustom.petal;
+            CONFIG.warmColor = weCustom.warm;   cWarm.value = weCustom.warm;
+            CONFIG.coreColor = weCustom.core;   cCore.value = weCustom.core;
+            CONFIG.bgColor = weCustom.bg;
+            CONFIG.activePreset = null; syncPresetButtons();
+          } else if (props.preset && props.preset.value) {
+            const found = PRESETS.find(p => p.id === wePreset || p.name === wePreset);
+            if (found) applyPreset(found);
+          }
+
+          for (const [wk, ck] of Object.entries(WE_MAP)) {
+            if (props[wk] && props[wk].value !== undefined) {
+              const n = Number(props[wk].value);
+              if (Number.isFinite(n)) {
+                CONFIG[ck] = n;
+                const ctrl = sliderMap.get(ck);
+                if (ctrl) { ctrl.inp.value = String(n); ctrl.val.textContent = ctrl.fmt(n); }
+              }
+            }
+          }
+          if (props.audioreactive && props.audioreactive.value !== undefined) {
+            CONFIG.audioReactive = Boolean(props.audioreactive.value);
+          }
+        },
+        applyGeneralProperties(props) {
+          if (props && typeof props.fps === "number" && props.fps > 0) CONFIG.fpsLimit = props.fps;
+        },
+        setPaused(isPaused) {
+          wePaused = Boolean(isPaused);
+          if (wePaused) stopLoop();
+          else startLoop();
+        }
+      };
+
+      if (typeof window.wallpaperRegisterAudioListener === "function") {
+        try {
+          window.wallpaperRegisterAudioListener(arr => {
+            if (!arr || arr.length < 16) return;
+            let sum = 0, peak = 0;
+            const half = Math.floor(arr.length / 2), bins = Math.min(8, half);
+            for (let i = 0; i < bins; i++) {
+              const l = Number.isFinite(arr[i]) ? Math.min(2, Math.max(0, arr[i])) : 0;
+              const r = Number.isFinite(arr[half + i]) ? Math.min(2, Math.max(0, arr[half + i])) : 0;
+              sum += (l + r) * 0.5;
+              const hi = l > r ? l : r; if (hi > peak) peak = hi;
+            }
+            const raw = (sum / bins) * 0.5 + peak * 0.5;
+            if (raw < 0.004) {
+              state.targetAudioBass = 0;
+              state.audioSlowAvg *= 0.92;
+              state.audioPeakTracker = Math.max(0.09, state.audioPeakTracker * 0.995);
+              return;
+            }
+            state.audioPeakTracker = Math.max(raw, state.audioPeakTracker * 0.992, 0.09);
+            const norm = Math.min(1.35, raw / state.audioPeakTracker);
+            state.audioSlowAvg = state.audioSlowAvg * 0.86 + norm * 0.14;
+            const punch = Math.max(0, (norm - state.audioSlowAvg * 0.68) * 2.15);
+            state.targetAudioBass = Math.min(1.3, norm * 0.58 + punch * 0.88);
+          });
+        } catch (err) { console.warn(err); }
+      }
+
+      resizeCanvas();
+      render(canvas.width, canvas.height);
+      startLoop();
+      if (isWE || isPreview) panel.classList.add("hidden");
+      else autoHide = setTimeout(() => { panel.classList.add("hidden"); autoHide = null; }, CONFIG.panelAutoHideMs);
+    })();
+  </script>
+</body>
+</html>

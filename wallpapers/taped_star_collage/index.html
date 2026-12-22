@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taped Star Collage — Ketpesh</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #071664;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #edf2ff;
+      user-select: none; -webkit-user-select: none;
+    }
+    #glcanvas {
+      display: block; position: fixed; inset: 0; width: 100vw; height: 100vh;
+    }
+    #panel {
+      position: fixed; top: 16px; right: 16px; z-index: 20; width: 280px;
+      max-height: calc(100vh - 32px); overflow-y: auto;
+      padding: 14px 15px 15px; border-radius: 14px;
+      background: rgba(8, 14, 38, 0.82);
+      border: 1px solid rgba(160, 195, 255, 0.16);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #panel.hidden { opacity: 0; pointer-events: none; transform: translateY(-8px); }
+    .p-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .p-title { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #f4f7ff; }
+    .p-hint { font-size: 10px; color: rgba(200, 215, 255, 0.52); }
+    .presets { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 12px; }
+    .preset-btn {
+      appearance: none; border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04); color: #e2eaff;
+      font-size: 11px; padding: 6px 8px; border-radius: 8px; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .preset-btn:hover { background: rgba(255, 255, 255, 0.11); }
+    .preset-btn.active { border-color: rgba(255, 118, 52, 0.8); background: rgba(255, 102, 34, 0.2); }
+    .colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+    .color-box { display: flex; flex-direction: column; gap: 4px; font-size: 10px; color: rgba(210, 224, 255, 0.75); }
+    .color-box input { width: 100%; height: 26px; border: 1px solid rgba(255,255,255,0.16); border-radius: 6px; background: transparent; cursor: pointer; padding: 0; }
+    .ctrl { margin-bottom: 9px; }
+    .ctrl-top { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px; color: rgba(220, 232, 255, 0.8); }
+    .ctrl-top span:last-child { font-variant-numeric: tabular-nums; color: #ffffff; }
+    input[type="range"] { width: 100%; accent-color: #ff6a26; cursor: pointer; }
+    .toggles { display: flex; gap: 12px; margin: 8px 0 6px; font-size: 11px; color: rgba(225, 235, 255, 0.85); }
+    .toggles label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+    .exports { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .exp-btn {
+      appearance: none; border: 1px solid rgba(255, 130, 70, 0.32);
+      background: rgba(255, 102, 34, 0.14); color: #fff4ee;
+      font-size: 10px; padding: 6px 4px; border-radius: 7px; cursor: pointer;
+    }
+    .exp-btn:hover { background: rgba(255, 102, 34, 0.28); }
+    .ketpesh-signature {
+      position: fixed; right: 16px; bottom: 12px; z-index: 5;
+      pointer-events: none; user-select: none; -webkit-user-select: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px; font-weight: 500; letter-spacing: 0.12em;
+      color: rgba(255, 255, 255, 0.18);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="glcanvas"></canvas>
+
+  <aside id="panel">
+    <div class="p-head">
+      <span class="p-title">Taped Star Collage</span>
+      <span class="p-hint">Press H to hide</span>
+    </div>
+    <div class="presets" id="presets"></div>
+    <div class="colors">
+      <label class="color-box">Paper<input type="color" id="cPaper" value="#0a1f86" /></label>
+      <label class="color-box">Star<input type="color" id="cStar" value="#ccc7be" /></label>
+      <label class="color-box">Border<input type="color" id="cBorder" value="#e04a06" /></label>
+    </div>
+    <div id="sliders"></div>
+    <div class="toggles">
+      <label><input type="checkbox" id="tTape" checked /> Tape</label>
+      <label><input type="checkbox" id="tBarcode" checked /> Barcode</label>
+    </div>
+    <div class="exports">
+      <button class="exp-btn" data-w="3840" data-h="2160">4K PNG</button>
+      <button class="exp-btn" data-w="2560" data-h="1440">QHD PNG</button>
+      <button class="exp-btn" data-w="1290" data-h="2796">Mobile</button>
+    </div>
+  </aside>
+
+  <div class="ketpesh-signature" aria-hidden="true">@ketpesh</div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const PRESETS = [
+        { id: "cobalt_zine",     name: "Cobalt Zine",     paper: "#0a1f86", star: "#ccc7be", border: "#e04a06", tapeA: "#3d82d6", tapeB: "#b82822" },
+        { id: "acid_print",      name: "Acid Print",      paper: "#121318", star: "#d4f73a", border: "#ff3b6b", tapeA: "#2bc4d9", tapeB: "#e82b6e" },
+        { id: "crimson_archive", name: "Crimson Archive", paper: "#6e0f18", star: "#ebe1cc", border: "#e5a324", tapeA: "#2e3545", tapeB: "#dfd4b8" },
+        { id: "sage_risograph",  name: "Sage Risograph",  paper: "#1b3b2c", star: "#e2d8c3", border: "#d9532f", tapeA: "#4c7a66", tapeB: "#d4882a" },
+        { id: "midnight_chrome", name: "Midnight Chrome", paper: "#131047", star: "#d6e2f2", border: "#18d4e8", tapeA: "#6b5ce7", tapeB: "#f25260" },
+        { id: "monochrome_punk", name: "Monochrome Punk", paper: "#1d1f24", star: "#e0dfd8", border: "#9ca3af", tapeA: "#6e7787", tapeB: "#c92a2a" }
+      ];
+
+      const CONFIG = {
+        activePreset: "cobalt_zine",
+        paperColor: "#0a1f86",
+        starColor: "#ccc7be",
+        borderColor: "#e04a06",
+        tapeAColor: "#3d82d6",
+        tapeBColor: "#b82822",
+        starScale: 1.0,
+        starRotation: 0.0,
+        crinkleDepth: 1.0,
+        lightSpeed: 0.75,
+        tapeGloss: 1.0,
+        grainAmount: 0.65,
+        zineMotion: 0.2,
+        mouseInfluence: 1.0,
+        showTape: true,
+        showBarcode: true,
+        audioReactive: true,
+        audioSensitivity: 1.0,
+        fpsLimit: 0,
+        panelAutoHideMs: 3200
+      };
+
+      const state = {
+        time: 2.2,
+        mouseX: 0, mouseY: 0,
+        targetMouseX: 0, targetMouseY: 0,
+        flash: 0,
+        audioBass: 0, targetAudioBass: 0,
+        audioPeakTracker: 0.14, audioSlowAvg: 0.1
+      };
+
+      function hexToRgb(hex) {
+        const clean = String(hex || "#ffffff").replace("#", "");
+        const n = parseInt(clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean, 16);
+        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+      }
+
+      function weColorToHex(str) {
+        if (!str || typeof str !== "string") return null;
+        const p = str.trim().split(/\s+/).map(Number);
+        if (p.length < 3 || p.some(v => !Number.isFinite(v))) return null;
+        const toH = v => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, "0");
+        return "#" + toH(p[0]) + toH(p[1]) + toH(p[2]);
+      }
+
+      const canvas = document.getElementById("glcanvas");
+      const gl = canvas.getContext("webgl", { antialias: true, alpha: false, preserveDrawingBuffer: true });
+
+      const VS = `
+        attribute vec2 aPos;
+        varying vec2 vUv;
+        void main() {
+          vUv = aPos * 0.5 + 0.5;
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }
+      `;
+
+      const FS = `
+        precision highp float;
+        varying vec2 vUv;
+
+        uniform vec2 uRes;
+        uniform float uTime;
+        uniform vec2 uMouse;
+        uniform float uFlash;
+        uniform float uAudio;
+
+        uniform vec3 uPaper;
+        uniform vec3 uStar;
+        uniform vec3 uBorder;
+        uniform vec3 uTapeA;
+        uniform vec3 uTapeB;
+
+        uniform float uScale;
+        uniform float uRot;
+        uniform float uCrinkle;
+        uniform float uLightSpeed;
+        uniform float uGloss;
+        uniform float uGrain;
+        uniform float uZine;
+        uniform float uShowTape;
+        uniform float uShowBarcode;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(127.1, 311.7));
+          p += dot(p, p + 34.53);
+          return fract(p.x * p.y);
+        }
+
+        vec2 hash22(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.xx + p3.yz) * p3.zy);
+        }
+
+        float vnoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float a = hash21(i);
+          float b = hash21(i + vec2(1.0, 0.0));
+          float c = hash21(i + vec2(0.0, 1.0));
+          float d = hash21(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+
+        // Voronoi crease distance for realistic crumpled paper facets
+        float voronoiCrease(vec2 x) {
+          vec2 n = floor(x);
+          vec2 f = fract(x);
+          float d1 = 8.0, d2 = 8.0;
+          for (int j = -1; j <= 1; j++) {
+            for (int i = -1; i <= 1; i++) {
+              vec2 g = vec2(float(i), float(j));
+              vec2 o = hash22(n + g);
+              vec2 r = g + o - f;
+              float d = dot(r, r);
+              if (d < d1) { d2 = d1; d1 = d; }
+              else if (d < d2) { d2 = d; }
+            }
+          }
+          return sqrt(d2) - sqrt(d1);
+        }
+
+        // Procedural crumpled paper heightmap
+        float paperHeight(vec2 p) {
+          float c1 = smoothstep(0.0, 0.36, voronoiCrease(p * 2.4 + vec2(1.7, 4.1)));
+          float c2 = smoothstep(0.0, 0.32, voronoiCrease(p * 5.2 + vec2(8.3, 2.5)));
+          float c3 = abs(vnoise(p * 9.5 + vec2(3.1, 7.2)) - 0.5) * 2.0;
+          float fold = vnoise(p * 1.4 + vec2(5.2, 1.1));
+          return (c1 * 0.44 + c2 * 0.28 + c3 * 0.16 + fold * 0.12) * uCrinkle;
+        }
+
+        mat2 rot(float a) {
+          float c = cos(a), s = sin(a);
+          return mat2(c, -s, s, c);
+        }
+
+        // Signed distance to a 2D polygon defined by 10 vertices (asymmetrical hand-cut 5-point star)
+        float sdStar10(vec2 p, vec2 v0, vec2 v1, vec2 v2, vec2 v3, vec2 v4, vec2 v5, vec2 v6, vec2 v7, vec2 v8, vec2 v9) {
+          vec2 pts[10];
+          pts[0] = v0; pts[1] = v1; pts[2] = v2; pts[3] = v3; pts[4] = v4;
+          pts[5] = v5; pts[6] = v6; pts[7] = v7; pts[8] = v8; pts[9] = v9;
+
+          float d = dot(p - pts[0], p - pts[0]);
+          float s = 1.0;
+          vec2 prev = pts[9];
+          for (int i = 0; i < 10; i++) {
+            vec2 curr = pts[i];
+            vec2 e = prev - curr;
+            vec2 w = p - curr;
+            vec2 b = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+            d = min(d, dot(b, b));
+            bvec3 cond = bvec3(p.y >= curr.y, p.y < prev.y, e.x * w.y > e.y * w.x);
+            if (all(cond) || all(not(cond))) s *= -1.0;
+            prev = curr;
+          }
+          return s * sqrt(d);
+        }
+
+        // Torn tape strip evaluator: returns vec3(mask, specular, edgeShade)
+        vec3 evalTape(vec2 p, vec2 center, float angle, vec2 halfSize, float seed, vec3 lightDir) {
+          vec2 q = rot(-angle) * (p - center);
+          // Irregular torn ends along x
+          float tornL = (vnoise(vec2(q.y * 36.0, seed * 7.1)) - 0.5) * 0.022;
+          float tornR = (vnoise(vec2(q.y * 36.0, seed * 13.4 + 4.0)) - 0.5) * 0.022;
+          float dx = max(-(q.x + halfSize.x + tornL), q.x - (halfSize.x + tornR));
+          float dy = abs(q.y) - halfSize.y + (vnoise(vec2(q.x * 18.0, seed)) - 0.5) * 0.004;
+          float dist = max(dx, dy);
+          float mask = 1.0 - smoothstep(-0.0025, 0.0035, dist);
+          if (mask < 0.005) return vec3(0.0);
+
+          // Tape diagonal glossy crinkles
+          float wrinkle = sin(q.x * 28.0 + q.y * 19.0 + vnoise(q * 12.0 + seed) * 4.2);
+          float spec = pow(max(0.0, wrinkle * 0.5 + 0.5), 5.0) * (0.45 + 0.55 * max(0.0, lightDir.x * cos(angle) + lightDir.y * sin(angle) + 0.5));
+          float edgeHi = smoothstep(0.012, 0.0, abs(dist));
+          return vec3(mask, spec, edgeHi);
+        }
+
+        // Authentic tiny white barcode sticker near bottom-right
+        vec4 evalBarcode(vec2 p, vec2 center, vec2 halfSize) {
+          vec2 q = p - center;
+          // Slight torn paper edge
+          float tear = (vnoise(q * 95.0) - 0.5) * 0.003;
+          vec2 d = abs(q) - halfSize + tear;
+          float box = max(d.x, d.y);
+          float mask = 1.0 - smoothstep(-0.0015, 0.002, box);
+          if (mask < 0.005) return vec4(0.0);
+
+          vec2 uv = (q / halfSize) * 0.5 + 0.5;
+          vec3 col = vec3(0.92, 0.91, 0.89);
+
+          // Vertical barcode lines
+          if (uv.x > 0.14 && uv.x < 0.86 && uv.y > 0.24 && uv.y < 0.86) {
+            float barIdx = floor((uv.x - 0.14) / 0.72 * 38.0);
+            float bar = step(0.46, hash21(vec2(barIdx, 19.7)));
+            // Guard bars at edges & center
+            if (barIdx < 2.0 || barIdx > 35.0 || abs(barIdx - 18.5) < 1.0) bar = 1.0;
+            col = mix(col, vec3(0.12, 0.13, 0.15), bar * 0.88);
+          } else if (uv.x > 0.18 && uv.x < 0.82 && uv.y > 0.09 && uv.y < 0.20) {
+            // Tiny micro-digits hint
+            float digitIdx = floor((uv.x - 0.18) / 0.64 * 16.0);
+            float dotChar = step(0.35, hash21(vec2(digitIdx, 7.3)));
+            col = mix(col, vec3(0.22), dotChar * 0.55);
+          }
+
+          return vec4(col, mask * 0.94);
+        }
+
+        void main() {
+          vec2 uv = vUv;
+          float aspect = uRes.x / max(1.0, uRes.y);
+          vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);
+
+          // Optional stop-motion zine frame stepping blended smoothly with continuous time
+          float steppedTime = floor(uTime * 6.0) / 6.0;
+          float animT = mix(uTime, steppedTime, clamp(uZine, 0.0, 1.0));
+
+          // Subtle analog poster micro-drift
+          vec2 jitter = (vec2(hash21(vec2(steppedTime, 1.3)), hash21(vec2(steppedTime, 7.9))) - 0.5) * 0.004 * uZine;
+          vec2 mp = p + jitter - uMouse * 0.018;
+
+          // Dynamic raking gallery spotlight (sweeps + follows mouse)
+          float sweepA = animT * uLightSpeed * 0.55;
+          vec3 lightDir = normalize(vec3(
+            cos(sweepA) * 0.65 + uMouse.x * 0.85,
+            sin(sweepA * 0.7) * 0.45 + uMouse.y * 0.75 + 0.35,
+            1.15
+          ));
+
+          // Compute crumpled paper normal via finite differences
+          float eps = 0.0045;
+          float hC = paperHeight(mp);
+          float hX = paperHeight(mp + vec2(eps, 0.0));
+          float hY = paperHeight(mp + vec2(0.0, eps));
+          vec3 normal = normalize(vec3((hC - hX) * 5.2, (hC - hY) * 5.2, 1.0));
+
+          // Base crumpled paper lighting
+          float diff = max(0.0, dot(normal, lightDir));
+          vec3 halfV = normalize(lightDir + vec3(0.0, 0.0, 1.0));
+          float ridgeSpec = pow(max(0.0, dot(normal, halfV)), 22.0) * 0.28 * uCrinkle;
+          float creaseAO = mix(0.62, 1.15, clamp(hC / max(0.001, uCrinkle), 0.0, 1.0));
+
+          // Fine paper fiber tooth
+          float tooth = (vnoise(mp * 95.0) - 0.5) * 0.08 + (hash21(gl_FragCoord.xy * 0.7) - 0.5) * 0.06 * uGrain;
+          vec3 col = uPaper * (0.48 + 0.78 * diff) * creaseAO;
+          col += mix(uPaper * 1.4, vec3(0.55, 0.72, 1.0), 0.22) * ridgeSpec;
+          col += tooth * (0.28 + 0.35 * uPaper);
+
+          // Soft spotlight falloff across the poster
+          float spot = exp(-dot(mp - lightDir.xy * 0.28, mp - lightDir.xy * 0.28) * 1.35);
+          col *= 0.82 + 0.34 * spot + uFlash * 0.26 + uAudio * 0.14;
+
+          // Asymmetrical punk-zine 5-point cutout star (faithful to Image 2 silhouette)
+          float breath = 1.0 + sin(animT * 1.1) * 0.012 + uAudio * 0.035 + uFlash * 0.025;
+          float rotRad = uRot * 0.01745329 + sin(animT * 0.45) * 0.018;
+          vec2 sp = rot(-rotRad) * (mp / max(0.35, uScale * breath));
+
+          // 10 vertices (outer tips & inner valleys — expressive asymmetrical star like Image 2)
+          vec2 v0 = vec2(-0.01,  0.22); // top tip
+          vec2 v1 = vec2( 0.06,  0.07);
+          vec2 v2 = vec2( 0.34,  0.02); // elongated right tip
+          vec2 v3 = vec2( 0.09, -0.06);
+          vec2 v4 = vec2( 0.13, -0.32); // elongated lower-right tip
+          vec2 v5 = vec2(-0.04, -0.10);
+          vec2 v6 = vec2(-0.26, -0.13); // lower-left tip
+          vec2 v7 = vec2(-0.14,  0.01);
+          vec2 v8 = vec2(-0.24,  0.14); // upper-left tip
+          vec2 v9 = vec2(-0.08,  0.10);
+
+          float dStar = sdStar10(sp, v0, v1, v2, v3, v4, v5, v6, v7, v8, v9);
+          float dStarShadow = sdStar10(sp - vec2(0.012, -0.014), v0, v1, v2, v3, v4, v5, v6, v7, v8, v9);
+
+          // Soft contact shadow under cutout star
+          float starShadow = (1.0 - smoothstep(-0.005, 0.032, dStarShadow)) * 0.45;
+          col *= 1.0 - starShadow;
+
+          // Star interior + vivid burnt-orange cutout border
+          float starMask = 1.0 - smoothstep(-0.003, 0.003, dStar);
+          if (starMask > 0.001) {
+            float borderW = 0.0145;
+            float borderMask = smoothstep(-borderW - 0.003, -borderW + 0.003, dStar);
+
+            // Textured kraft/metallic-silver paper fill with subtle crease transfer & speckles
+            float speckle = (vnoise(sp * 80.0) - 0.5) * 0.16 + (vnoise(sp * 240.0) - 0.5) * 0.12;
+            float starCrease = mix(0.84, 1.12, clamp(hC / max(0.001, uCrinkle), 0.0, 1.0));
+            float starSheen = pow(max(0.0, dot(normalize(normal + vec3(0.0, 0.0, 0.8)), halfV)), 14.0) * 0.25;
+
+            vec3 fillCol = uStar * (0.76 + 0.36 * diff) * starCrease + speckle * 0.42 + starSheen;
+            // Warm glowing orange border (subtle audio pulse)
+            vec3 edgeCol = uBorder * (0.95 + 0.35 * diff + uAudio * 0.45 + uFlash * 0.4);
+            vec3 starCol = mix(fillCol, edgeCol, borderMask);
+            col = mix(col, starCol, starMask);
+          }
+
+          // Translucent blue masking tape & torn crimson tape strips
+          if (uShowTape > 0.5) {
+            // 1. Top star-tip translucent blue tape
+            vec3 t1 = evalTape(sp, vec2(-0.01, 0.22), -0.18, vec2(0.055, 0.036), 1.4, lightDir);
+            // 2. Lower-left star-tip translucent blue tape
+            vec3 t2 = evalTape(sp, vec2(-0.24, -0.13), -0.62, vec2(0.12, 0.040), 2.7, lightDir);
+            // 3. Bottom-right star-tip translucent blue tape
+            vec3 t3 = evalTape(sp, vec2(0.09, -0.29), 0.24, vec2(0.11, 0.042), 3.9, lightDir);
+            // 4. Upper-right diagonal translucent blue tape
+            vec3 t4 = evalTape(mp, vec2(0.42 * min(aspect, 1.35), 0.26), -0.68, vec2(0.15, 0.046), 5.1, lightDir);
+
+            vec3 tBlue = max(max(t1, t2), max(t3, t4));
+            if (tBlue.x > 0.005) {
+              vec3 tapeRGB = mix(col, uTapeA * (0.72 + 0.52 * diff), 0.54);
+              tapeRGB += vec3(0.88, 0.94, 1.0) * (tBlue.y * 0.38 * uGloss + tBlue.z * 0.14);
+              col = mix(col, tapeRGB, tBlue.x * 0.9);
+            }
+
+            // 5. Left edge torn crimson red tape scrap
+            vec3 r1 = evalTape(mp, vec2(-0.46 * min(aspect, 1.35), -0.22), 0.58, vec2(0.14, 0.055), 7.3, lightDir);
+            // 6. Right edge torn crimson red tape scrap
+            vec3 r2 = evalTape(mp, vec2(0.49 * min(aspect, 1.35), -0.04), 0.22, vec2(0.10, 0.052), 9.2, lightDir);
+
+            vec3 tRed = max(r1, r2);
+            if (tRed.x > 0.005) {
+              float redCrinkle = mix(0.75, 1.15, vnoise(mp * 22.0 + 4.1));
+              vec3 redRGB = uTapeB * (0.65 + 0.55 * diff) * redCrinkle + vec3(1.0, 0.78, 0.72) * tRed.y * 0.16 * uGloss;
+              col = mix(col, redRGB, tRed.x * 0.96);
+            }
+          }
+
+          // Authentic tiny white barcode sticker in lower-right area
+          if (uShowBarcode > 0.5) {
+            vec2 bcPos = vec2(0.32 * min(aspect, 1.35), -0.38);
+            vec4 bc = evalBarcode(mp, bcPos, vec2(0.068, 0.026));
+            if (bc.a > 0.005) {
+              vec3 bcLit = bc.rgb * (0.85 + 0.22 * diff);
+              col = mix(col, bcLit, bc.a);
+            }
+          }
+
+          // Subtle analog film grain + gentle vignette
+          float filmGrain = (hash21(gl_FragCoord.xy + fract(animT * 17.3)) - 0.5) * 0.055 * uGrain;
+          float vig = 1.0 - 0.24 * dot(uv - 0.5, uv - 0.5) * 2.0;
+          col = col * vig + filmGrain;
+
+          col = max(col, vec3(0.0));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      function compile(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          throw new Error(gl.getShaderInfoLog(s));
+        }
+        return s;
+      }
+
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const locPos = gl.getAttribLocation(prog, "aPos");
+      gl.enableVertexAttribArray(locPos);
+      gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, 0, 0);
+
+      const U = {};
+      ["uRes", "uTime", "uMouse", "uFlash", "uAudio", "uPaper", "uStar", "uBorder", "uTapeA", "uTapeB",
+       "uScale", "uRot", "uCrinkle", "uLightSpeed", "uGloss", "uGrain", "uZine", "uShowTape", "uShowBarcode"].forEach(k => {
+        U[k] = gl.getUniformLocation(prog, k);
+      });
+
+      function render(w, h) {
+        gl.viewport(0, 0, w, h);
+        gl.uniform2f(U.uRes, w, h);
+        gl.uniform1f(U.uTime, state.time);
+        gl.uniform2f(U.uMouse, state.mouseX * CONFIG.mouseInfluence, state.mouseY * CONFIG.mouseInfluence);
+        gl.uniform1f(U.uFlash, state.flash);
+        gl.uniform1f(U.uAudio, CONFIG.audioReactive ? state.audioBass * CONFIG.audioSensitivity : 0.0);
+
+        const cP = hexToRgb(CONFIG.paperColor);
+        const cS = hexToRgb(CONFIG.starColor);
+        const cB = hexToRgb(CONFIG.borderColor);
+        const cTA = hexToRgb(CONFIG.tapeAColor);
+        const cTB = hexToRgb(CONFIG.tapeBColor);
+        gl.uniform3f(U.uPaper, cP[0], cP[1], cP[2]);
+        gl.uniform3f(U.uStar, cS[0], cS[1], cS[2]);
+        gl.uniform3f(U.uBorder, cB[0], cB[1], cB[2]);
+        gl.uniform3f(U.uTapeA, cTA[0], cTA[1], cTA[2]);
+        gl.uniform3f(U.uTapeB, cTB[0], cTB[1], cTB[2]);
+
+        gl.uniform1f(U.uScale, CONFIG.starScale);
+        gl.uniform1f(U.uRot, CONFIG.starRotation);
+        gl.uniform1f(U.uCrinkle, CONFIG.crinkleDepth);
+        gl.uniform1f(U.uLightSpeed, CONFIG.lightSpeed);
+        gl.uniform1f(U.uGloss, CONFIG.tapeGloss);
+        gl.uniform1f(U.uGrain, CONFIG.grainAmount);
+        gl.uniform1f(U.uZine, CONFIG.zineMotion);
+        gl.uniform1f(U.uShowTape, CONFIG.showTape ? 1.0 : 0.0);
+        gl.uniform1f(U.uShowBarcode, CONFIG.showBarcode ? 1.0 : 0.0);
+
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.round(window.innerWidth * dpr));
+        canvas.height = Math.max(1, Math.round(window.innerHeight * dpr));
+      }
+
+      let rafId = null, lastMs = 0, lastRenderMs = 0, wePaused = false;
+      function tick(now) {
+        if (document.hidden || wePaused) { rafId = null; return; }
+        if (CONFIG.fpsLimit > 0 && lastRenderMs > 0 && now - lastRenderMs < 1000 / CONFIG.fpsLimit - 0.5) {
+          rafId = requestAnimationFrame(tick); return;
+        }
+        const dt = lastMs > 0 ? Math.min(0.05, Math.max(0, (now - lastMs) * 0.001)) : 1 / 60;
+        lastMs = now;
+        lastRenderMs = now;
+        state.time += dt;
+        const mLerp = 1 - Math.exp(-dt * 6.0);
+        state.mouseX += (state.targetMouseX - state.mouseX) * mLerp;
+        state.mouseY += (state.targetMouseY - state.mouseY) * mLerp;
+        state.flash *= Math.exp(-dt * 3.0);
+        const aRate = state.targetAudioBass > state.audioBass ? 24.0 : 6.0;
+        state.audioBass += (state.targetAudioBass - state.audioBass) * (1 - Math.exp(-dt * aRate));
+
+        render(canvas.width, canvas.height);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function startLoop() {
+        if (rafId !== null || document.hidden || wePaused) return;
+        lastMs = 0; lastRenderMs = 0;
+        rafId = requestAnimationFrame(tick);
+      }
+      function stopLoop() {
+        if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+      }
+
+      window.addEventListener("resize", () => { resizeCanvas(); if (!document.hidden) render(canvas.width, canvas.height); });
+      document.addEventListener("visibilitychange", () => document.hidden ? stopLoop() : (resizeCanvas(), startLoop()));
+      window.addEventListener("pointermove", e => {
+        state.targetMouseX = Math.max(-1, Math.min(1, (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1));
+        state.targetMouseY = Math.max(-1, Math.min(1, -((e.clientY / Math.max(1, window.innerHeight)) * 2 - 1)));
+      }, { passive: true });
+      window.addEventListener("pointerdown", e => {
+        if (e.target.closest && e.target.closest("#panel")) return;
+        state.flash = 1.0;
+      });
+
+      // UI Panel
+      const panel = document.getElementById("panel");
+      const presetsEl = document.getElementById("presets");
+      const slidersEl = document.getElementById("sliders");
+      const cPaper = document.getElementById("cPaper");
+      const cStar = document.getElementById("cStar");
+      const cBorder = document.getElementById("cBorder");
+      const tTape = document.getElementById("tTape");
+      const tBarcode = document.getElementById("tBarcode");
+
+      const SLIDERS = [
+        { k: "starScale",        label: "Star Scale",        min: 0.5,  max: 1.6, step: 0.02, fmt: v => v.toFixed(2) },
+        { k: "starRotation",     label: "Star Rotation",     min: -180, max: 180, step: 1,    fmt: v => Math.round(v) + "°" },
+        { k: "crinkleDepth",     label: "Paper Crinkle",     min: 0.2,  max: 1.8, step: 0.05, fmt: v => v.toFixed(2) },
+        { k: "lightSpeed",       label: "Light Sweep Speed", min: 0.0,  max: 2.5, step: 0.05, fmt: v => v.toFixed(2) },
+        { k: "tapeGloss",        label: "Tape Gloss",        min: 0.0,  max: 2.0, step: 0.05, fmt: v => v.toFixed(2) },
+        { k: "grainAmount",      label: "Analog Grain",      min: 0.0,  max: 1.5, step: 0.05, fmt: v => v.toFixed(2) },
+        { k: "zineMotion",       label: "Zine Stop-Motion",  min: 0.0,  max: 1.0, step: 0.05, fmt: v => v.toFixed(2) },
+        { k: "mouseInfluence",   label: "Mouse Light",       min: 0.0,  max: 2.0, step: 0.05, fmt: v => v.toFixed(2) },
+        { k: "audioSensitivity", label: "Audio Sensitivity", min: 0.0,  max: 3.0, step: 0.05, fmt: v => v.toFixed(2) }
+      ];
+
+      const sliderMap = new Map();
+      for (const s of SLIDERS) {
+        const wrap = document.createElement("div");
+        wrap.className = "ctrl";
+        wrap.innerHTML = `<div class="ctrl-top"><span>${s.label}</span><span>${s.fmt(CONFIG[s.k])}</span></div><input type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${CONFIG[s.k]}">`;
+        const inp = wrap.querySelector("input");
+        const val = wrap.querySelector(".ctrl-top span:last-child");
+        inp.addEventListener("input", () => { CONFIG[s.k] = parseFloat(inp.value); val.textContent = s.fmt(CONFIG[s.k]); });
+        slidersEl.appendChild(wrap);
+        sliderMap.set(s.k, { inp, val, fmt: s.fmt });
+      }
+
+      function syncPresetButtons() {
+        presetsEl.querySelectorAll(".preset-btn").forEach(b => b.classList.toggle("active", b.dataset.id === CONFIG.activePreset));
+      }
+      function applyPreset(p) {
+        CONFIG.activePreset = p.id;
+        CONFIG.paperColor = p.paper;   cPaper.value = p.paper;
+        CONFIG.starColor = p.star;     cStar.value = p.star;
+        CONFIG.borderColor = p.border; cBorder.value = p.border;
+        CONFIG.tapeAColor = p.tapeA;
+        CONFIG.tapeBColor = p.tapeB;
+        syncPresetButtons();
+      }
+      for (const p of PRESETS) {
+        const b = document.createElement("button");
+        b.className = "preset-btn";
+        b.dataset.id = p.id;
+        b.textContent = p.name;
+        b.addEventListener("click", () => applyPreset(p));
+        presetsEl.appendChild(b);
+      }
+      syncPresetButtons();
+
+      cPaper.addEventListener("input", () => { CONFIG.paperColor = cPaper.value; CONFIG.activePreset = null; syncPresetButtons(); });
+      cStar.addEventListener("input", () => { CONFIG.starColor = cStar.value; CONFIG.activePreset = null; syncPresetButtons(); });
+      cBorder.addEventListener("input", () => { CONFIG.borderColor = cBorder.value; CONFIG.activePreset = null; syncPresetButtons(); });
+      tTape.addEventListener("change", () => { CONFIG.showTape = tTape.checked; });
+      tBarcode.addEventListener("change", () => { CONFIG.showBarcode = tBarcode.checked; });
+
+      panel.querySelectorAll(".exp-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const ew = parseInt(btn.dataset.w, 10), eh = parseInt(btn.dataset.h, 10);
+          const ow = canvas.width, oh = canvas.height;
+          canvas.width = ew; canvas.height = eh;
+          render(ew, eh);
+          const link = document.createElement("a");
+          link.download = `taped-star-collage-${ew}x${eh}.png`;
+          link.href = canvas.toDataURL("image/png");
+          link.click();
+          canvas.width = ow; canvas.height = oh;
+          render(ow, oh);
+        });
+      });
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const isPreview = urlParams.get("preview") === "1";
+      const isWE = typeof window.wallpaperRegisterAudioListener === "function" ||
+                   typeof window.wallpaperRequestRandomFileForTesting === "function" ||
+                   /WallpaperEngine/i.test(navigator.userAgent || "");
+
+      let autoHide = null;
+      function cancelHide() { if (autoHide) { clearTimeout(autoHide); autoHide = null; } }
+      panel.addEventListener("pointerenter", cancelHide);
+      window.addEventListener("keydown", e => {
+        if (!e.metaKey && !e.ctrlKey && !e.altKey && (e.key === "h" || e.key === "H")) {
+          cancelHide(); panel.classList.toggle("hidden");
+        }
+      });
+
+      // Wallpaper Engine properties bridge
+      let wePreset = "cobalt_zine";
+      const weCustom = { paper: CONFIG.paperColor, star: CONFIG.starColor, border: CONFIG.borderColor };
+      const WE_MAP = {
+        starscale: "starScale", starrotation: "starRotation", crinkledepth: "crinkleDepth",
+        lightspeed: "lightSpeed", tapegloss: "tapeGloss", grainamount: "grainAmount",
+        zinemotion: "zineMotion", mouseinfluence: "mouseInfluence", audiosensitivity: "audioSensitivity"
+      };
+
+      window.wallpaperPropertyListener = {
+        applyUserProperties(props) {
+          if (!props) return;
+          if (props.papercolor && props.papercolor.value) { const h = weColorToHex(props.papercolor.value); if (h) weCustom.paper = h; }
+          if (props.starcolor && props.starcolor.value) { const h = weColorToHex(props.starcolor.value); if (h) weCustom.star = h; }
+          if (props.bordercolor && props.bordercolor.value) { const h = weColorToHex(props.bordercolor.value); if (h) weCustom.border = h; }
+          if (props.preset && props.preset.value) wePreset = String(props.preset.value);
+
+          if (wePreset === "custom") {
+            CONFIG.paperColor = weCustom.paper;   cPaper.value = weCustom.paper;
+            CONFIG.starColor = weCustom.star;     cStar.value = weCustom.star;
+            CONFIG.borderColor = weCustom.border; cBorder.value = weCustom.border;
+            CONFIG.activePreset = null; syncPresetButtons();
+          } else if (props.preset && props.preset.value) {
+            const found = PRESETS.find(p => p.id === wePreset || p.name === wePreset);
+            if (found) applyPreset(found);
+          }
+
+          for (const [wk, ck] of Object.entries(WE_MAP)) {
+            if (props[wk] && props[wk].value !== undefined) {
+              const n = Number(props[wk].value);
+              if (Number.isFinite(n)) {
+                CONFIG[ck] = n;
+                const ctrl = sliderMap.get(ck);
+                if (ctrl) { ctrl.inp.value = String(n); ctrl.val.textContent = ctrl.fmt(n); }
+              }
+            }
+          }
+          if (props.showtape && props.showtape.value !== undefined) {
+            CONFIG.showTape = Boolean(props.showtape.value);
+            tTape.checked = CONFIG.showTape;
+          }
+          if (props.showbarcode && props.showbarcode.value !== undefined) {
+            CONFIG.showBarcode = Boolean(props.showbarcode.value);
+            tBarcode.checked = CONFIG.showBarcode;
+          }
+          if (props.audioreactive && props.audioreactive.value !== undefined) {
+            CONFIG.audioReactive = Boolean(props.audioreactive.value);
+          }
+        },
+        applyGeneralProperties(props) {
+          if (props && typeof props.fps === "number" && props.fps > 0) CONFIG.fpsLimit = props.fps;
+        },
+        setPaused(isPaused) {
+          wePaused = Boolean(isPaused);
+          if (wePaused) stopLoop();
+          else startLoop();
+        }
+      };
+
+      if (typeof window.wallpaperRegisterAudioListener === "function") {
+        try {
+          window.wallpaperRegisterAudioListener(arr => {
+            if (!arr || arr.length < 16) return;
+            let sum = 0, peak = 0;
+            const half = Math.floor(arr.length / 2), bins = Math.min(8, half);
+            for (let i = 0; i < bins; i++) {
+              const l = Number.isFinite(arr[i]) ? Math.min(2, Math.max(0, arr[i])) : 0;
+              const r = Number.isFinite(arr[half + i]) ? Math.min(2, Math.max(0, arr[half + i])) : 0;
+              sum += (l + r) * 0.5;
+              const hi = l > r ? l : r; if (hi > peak) peak = hi;
+            }
+            const raw = (sum / bins) * 0.5 + peak * 0.5;
+            if (raw < 0.004) {
+              state.targetAudioBass = 0;
+              state.audioSlowAvg *= 0.92;
+              state.audioPeakTracker = Math.max(0.09, state.audioPeakTracker * 0.995);
+              return;
+            }
+            state.audioPeakTracker = Math.max(raw, state.audioPeakTracker * 0.992, 0.09);
+            const norm = Math.min(1.35, raw / state.audioPeakTracker);
+            state.audioSlowAvg = state.audioSlowAvg * 0.86 + norm * 0.14;
+            const punch = Math.max(0, (norm - state.audioSlowAvg * 0.68) * 2.15);
+            state.targetAudioBass = Math.min(1.3, norm * 0.58 + punch * 0.88);
+          });
+        } catch (err) { console.warn(err); }
+      }
+
+      resizeCanvas();
+      render(canvas.width, canvas.height);
+      startLoop();
+      if (isWE || isPreview) panel.classList.add("hidden");
+      else autoHide = setTimeout(() => { panel.classList.add("hidden"); autoHide = null; }, CONFIG.panelAutoHideMs);
+    })();
+  </script>
+</body>
+</html>

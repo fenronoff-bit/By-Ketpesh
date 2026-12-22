@@ -1,6 +1,6 @@
 # By Ketpesh — Live Wallpapers Collection
 
-A curated collection of **6 interactive, 100% offline Web / WebGL / ASCII live wallpapers** crafted by **Ketpesh**.
+A curated collection of **8 interactive, 100% offline Web / WebGL / ASCII live wallpapers** crafted by **Ketpesh**.
 
 ---
 
@@ -14,6 +14,8 @@ A curated collection of **6 interactive, 100% offline Web / WebGL / ASCII live w
 | <img src="wallpapers/stellar_eclipse_halo/preview.jpg" width="140" alt="Eclipse Halo"> | **[Eclipse Halo — Stellar Collection](wallpapers/stellar_eclipse_halo/)** | Total solar eclipse in WebGL with flowing plasma corona, diamond ring flare, 6 color presets, click flare, and adaptive bass reactivity. | [Download ZIP](packs/04_Eclipse_Halo_Ketpesh.zip) |
 | <img src="wallpapers/stellar_binary_stars/preview.jpg" width="140" alt="Binary Stars"> | **[Binary Stars — Stellar Collection](wallpapers/stellar_binary_stars/)** | 3D tilted orbiting binary star system with curved luminous bridge, orbit trace, dual-tone palettes, and audio-reactive pulse. | [Download ZIP](packs/05_Binary_Stars_Ketpesh.zip) |
 | <img src="wallpapers/stellar_supernova_prism/preview.jpg" width="140" alt="Supernova Prism"> | **[Supernova Prism — Stellar Collection](wallpapers/stellar_supernova_prism/)** | 6-point crystal star with counter-rotating prismatic rosette rays, volumetric nebula cloud, distant starfield, and audio bass reactivity. | [Download ZIP](packs/06_Supernova_Prism_Ketpesh.zip) |
+| <img src="wallpapers/chromatic_bloom/preview.jpg" width="140" alt="Chromatic Bloom"> | **[Chromatic Bloom](wallpapers/chromatic_bloom/)** | Ethereal frosted translucent flower in WebGL with iridescent peach-and-blue subsurface lighting, soft depth focus, breathing sway, drifting pollen motes, and audio reactivity. | [Download ZIP](packs/07_Chromatic_Bloom_Ketpesh.zip) |
+| <img src="wallpapers/taped_star_collage/preview.jpg" width="140" alt="Taped Star Collage"> | **[Taped Star Collage](wallpapers/taped_star_collage/)** | Tactile analog poster in WebGL with normal-mapped crumpled paper creases, asymmetrical cutout star, glossy masking tape, barcode sticker, dynamic spotlight, and optional zine stop-motion feel. | [Download ZIP](packs/08_Taped_Star_Collage_Ketpesh.zip) |
 
 ---
 

@@ -1,0 +1,176 @@
+{
+  "title": "Chromatic Bloom — Ketpesh",
+  "description": "Ethereal WebGL botanical live wallpaper featuring a frosted translucent glowing flower with iridescent peach-and-blue subsurface lighting, soft-focus depth layering, gentle breathing sway, drifting luminous pollen motes, 6 curated color presets, click glow pulse, mouse parallax, and adaptive audio bass reactivity. Created by Ketpesh.",
+  "type": "web",
+  "file": "index.html",
+  "preview": "preview.jpg",
+  "contentrating": "Everyone",
+  "ratingsex": "none",
+  "ratingviolence": "none",
+  "visibility": "public",
+  "tags": [
+    "Abstract",
+    "Nature",
+    "Relaxing"
+  ],
+  "general": {
+    "supportsaudioprocessing": true,
+    "properties": {
+      "schemecolor": {
+        "order": 0,
+        "text": "ui_browse_properties_scheme_color",
+        "type": "color",
+        "value": "0.024 0.055 0.078"
+      },
+      "preset": {
+        "order": 1,
+        "text": "Color Preset",
+        "type": "combo",
+        "value": "chromatic_frost",
+        "options": [
+          { "label": "Chromatic Frost", "value": "chromatic_frost" },
+          { "label": "Calla Mist", "value": "calla_mist" },
+          { "label": "Sakura Dusk", "value": "sakura_dusk" },
+          { "label": "Solar Orchid", "value": "solar_orchid" },
+          { "label": "Bioluminescent", "value": "bioluminescent" },
+          { "label": "Nocturne Pearl", "value": "nocturne_pearl" },
+          { "label": "Custom", "value": "custom" }
+        ]
+      },
+      "petalcolor": {
+        "condition": "preset.value == 'custom'",
+        "order": 2,
+        "text": "Petal Color",
+        "type": "color",
+        "value": "0.435 0.682 0.918"
+      },
+      "warmcolor": {
+        "condition": "preset.value == 'custom'",
+        "order": 3,
+        "text": "Backlight Tint",
+        "type": "color",
+        "value": "0.969 0.737 0.612"
+      },
+      "corecolor": {
+        "condition": "preset.value == 'custom'",
+        "order": 4,
+        "text": "Core Color",
+        "type": "color",
+        "value": "0.286 0.329 1"
+      },
+      "bgcolor": {
+        "condition": "preset.value == 'custom'",
+        "order": 5,
+        "text": "Background Color",
+        "type": "color",
+        "value": "0.024 0.055 0.078"
+      },
+      "bloomscale": {
+        "editable": true,
+        "min": 0.5,
+        "max": 1.6,
+        "precision": 2,
+        "step": 0.02,
+        "order": 6,
+        "text": "Bloom Scale",
+        "type": "slider",
+        "value": 1.0
+      },
+      "swayspeed": {
+        "editable": true,
+        "min": 0.0,
+        "max": 2.5,
+        "precision": 2,
+        "step": 0.05,
+        "order": 7,
+        "text": "Sway Speed",
+        "type": "slider",
+        "value": 1.0
+      },
+      "petalopen": {
+        "editable": true,
+        "min": 0.6,
+        "max": 1.4,
+        "precision": 2,
+        "step": 0.02,
+        "order": 8,
+        "text": "Petal Openness",
+        "type": "slider",
+        "value": 1.0
+      },
+      "frostedgrain": {
+        "editable": true,
+        "min": 0.0,
+        "max": 1.4,
+        "precision": 2,
+        "step": 0.02,
+        "order": 9,
+        "text": "Frosted Stipple",
+        "type": "slider",
+        "value": 0.72
+      },
+      "backlightglow": {
+        "editable": true,
+        "min": 0.4,
+        "max": 1.8,
+        "precision": 2,
+        "step": 0.05,
+        "order": 10,
+        "text": "Backlight Glow",
+        "type": "slider",
+        "value": 1.05
+      },
+      "depthblur": {
+        "editable": true,
+        "min": 0.0,
+        "max": 1.4,
+        "precision": 2,
+        "step": 0.05,
+        "order": 11,
+        "text": "Soft Depth Focus",
+        "type": "slider",
+        "value": 0.65
+      },
+      "pollenamount": {
+        "editable": true,
+        "min": 0.0,
+        "max": 1.4,
+        "precision": 2,
+        "step": 0.05,
+        "order": 12,
+        "text": "Pollen Motes",
+        "type": "slider",
+        "value": 0.55
+      },
+      "mouseinfluence": {
+        "editable": true,
+        "min": 0.0,
+        "max": 2.0,
+        "precision": 2,
+        "step": 0.05,
+        "order": 13,
+        "text": "Mouse Parallax",
+        "type": "slider",
+        "value": 1.0
+      },
+      "audioreactive": {
+        "order": 14,
+        "text": "Audio Bass Glow",
+        "type": "bool",
+        "value": true
+      },
+      "audiosensitivity": {
+        "condition": "audioreactive.value == true",
+        "editable": true,
+        "min": 0.0,
+        "max": 3.0,
+        "precision": 2,
+        "step": 0.05,
+        "order": 15,
+        "text": "Audio Sensitivity",
+        "type": "slider",
+        "value": 1.0
+      }
+    }
+  }
+}

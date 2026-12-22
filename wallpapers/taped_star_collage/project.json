@@ -1,0 +1,180 @@
+{
+  "title": "Taped Star Collage — Ketpesh",
+  "description": "Tactile analog poster live wallpaper in WebGL featuring normal-mapped crumpled cobalt paper, a hand-cut metallic-kraft 5-point star with burnt-orange outline, translucent glossy masking tape, torn crimson tape scraps, barcode sticker, dynamic sweeping studio spotlight, optional zine stop-motion feel, 6 curated print palettes, mouse lighting, click flash, and audio reactivity. Created by Ketpesh.",
+  "type": "web",
+  "file": "index.html",
+  "preview": "preview.jpg",
+  "contentrating": "Everyone",
+  "ratingsex": "none",
+  "ratingviolence": "none",
+  "visibility": "public",
+  "tags": [
+    "Abstract",
+    "Retro"
+  ],
+  "general": {
+    "supportsaudioprocessing": true,
+    "properties": {
+      "schemecolor": {
+        "order": 0,
+        "text": "ui_browse_properties_scheme_color",
+        "type": "color",
+        "value": "0.039 0.122 0.525"
+      },
+      "preset": {
+        "order": 1,
+        "text": "Poster Palette",
+        "type": "combo",
+        "value": "cobalt_zine",
+        "options": [
+          { "label": "Cobalt Zine", "value": "cobalt_zine" },
+          { "label": "Acid Print", "value": "acid_print" },
+          { "label": "Crimson Archive", "value": "crimson_archive" },
+          { "label": "Sage Risograph", "value": "sage_risograph" },
+          { "label": "Midnight Chrome", "value": "midnight_chrome" },
+          { "label": "Monochrome Punk", "value": "monochrome_punk" },
+          { "label": "Custom", "value": "custom" }
+        ]
+      },
+      "papercolor": {
+        "condition": "preset.value == 'custom'",
+        "order": 2,
+        "text": "Paper Color",
+        "type": "color",
+        "value": "0.039 0.122 0.525"
+      },
+      "starcolor": {
+        "condition": "preset.value == 'custom'",
+        "order": 3,
+        "text": "Star Fill Color",
+        "type": "color",
+        "value": "0.8 0.78 0.745"
+      },
+      "bordercolor": {
+        "condition": "preset.value == 'custom'",
+        "order": 4,
+        "text": "Star Border Color",
+        "type": "color",
+        "value": "0.878 0.29 0.024"
+      },
+      "starscale": {
+        "editable": true,
+        "min": 0.5,
+        "max": 1.6,
+        "precision": 2,
+        "step": 0.02,
+        "order": 5,
+        "text": "Star Scale",
+        "type": "slider",
+        "value": 1.0
+      },
+      "starrotation": {
+        "editable": true,
+        "min": -180,
+        "max": 180,
+        "precision": 0,
+        "step": 1,
+        "order": 6,
+        "text": "Star Rotation (deg)",
+        "type": "slider",
+        "value": 0
+      },
+      "crinkledepth": {
+        "editable": true,
+        "min": 0.2,
+        "max": 1.8,
+        "precision": 2,
+        "step": 0.05,
+        "order": 7,
+        "text": "Paper Crinkle Depth",
+        "type": "slider",
+        "value": 1.0
+      },
+      "lightspeed": {
+        "editable": true,
+        "min": 0.0,
+        "max": 2.5,
+        "precision": 2,
+        "step": 0.05,
+        "order": 8,
+        "text": "Light Sweep Speed",
+        "type": "slider",
+        "value": 0.75
+      },
+      "tapegloss": {
+        "editable": true,
+        "min": 0.0,
+        "max": 2.0,
+        "precision": 2,
+        "step": 0.05,
+        "order": 9,
+        "text": "Tape Gloss",
+        "type": "slider",
+        "value": 1.0
+      },
+      "grainamount": {
+        "editable": true,
+        "min": 0.0,
+        "max": 1.5,
+        "precision": 2,
+        "step": 0.05,
+        "order": 10,
+        "text": "Analog Grain",
+        "type": "slider",
+        "value": 0.65
+      },
+      "zinemotion": {
+        "editable": true,
+        "min": 0.0,
+        "max": 1.0,
+        "precision": 2,
+        "step": 0.05,
+        "order": 11,
+        "text": "Zine Stop-Motion Feel",
+        "type": "slider",
+        "value": 0.2
+      },
+      "mouseinfluence": {
+        "editable": true,
+        "min": 0.0,
+        "max": 2.0,
+        "precision": 2,
+        "step": 0.05,
+        "order": 12,
+        "text": "Mouse Light Control",
+        "type": "slider",
+        "value": 1.0
+      },
+      "showtape": {
+        "order": 13,
+        "text": "Show Tape Strips",
+        "type": "bool",
+        "value": true
+      },
+      "showbarcode": {
+        "order": 14,
+        "text": "Show Barcode Sticker",
+        "type": "bool",
+        "value": true
+      },
+      "audioreactive": {
+        "order": 15,
+        "text": "Audio Bass Glow",
+        "type": "bool",
+        "value": true
+      },
+      "audiosensitivity": {
+        "condition": "audioreactive.value == true",
+        "editable": true,
+        "min": 0.0,
+        "max": 3.0,
+        "precision": 2,
+        "step": 0.05,
+        "order": 16,
+        "text": "Audio Sensitivity",
+        "type": "slider",
+        "value": 1.0
+      }
+    }
+  }
+}
