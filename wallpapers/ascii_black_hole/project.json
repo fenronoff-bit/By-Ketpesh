@@ -1,0 +1,240 @@
+{
+  "contentrating": "Everyone",
+  "description": "An interactive live wallpaper featuring a relativistic black hole rendered in ASCII art with gravitational lensing, customizable accretion disk density, zoom, interactive 3D camera, and a configurable clock widget. Created by Ketpesh.",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "bhx": {
+        "editable": true,
+        "index": 5,
+        "max": 0.45,
+        "min": -0.45,
+        "order": 105,
+        "precision": 2,
+        "step": 0.01,
+        "text": "Black Hole X",
+        "type": "slider",
+        "value": 0
+      },
+      "bhy": {
+        "editable": true,
+        "index": 6,
+        "max": 0.45,
+        "min": -0.45,
+        "order": 106,
+        "precision": 2,
+        "step": 0.01,
+        "text": "Black Hole Y",
+        "type": "slider",
+        "value": 0
+      },
+      "brightness": {
+        "editable": true,
+        "index": 1,
+        "max": 2,
+        "min": 0.2,
+        "order": 101,
+        "precision": 2,
+        "step": 0.05,
+        "text": "Brightness",
+        "type": "slider",
+        "value": 1
+      },
+      "clockfont": {
+        "condition": "showclock.value == true",
+        "index": 9,
+        "options": [
+          {
+            "label": "Monospace",
+            "value": "mono"
+          },
+          {
+            "label": "Modern Sans",
+            "value": "sans"
+          },
+          {
+            "label": "Classic Serif",
+            "value": "serif"
+          },
+          {
+            "label": "Geometric Tech",
+            "value": "tech"
+          },
+          {
+            "label": "Retro Courier",
+            "value": "retro"
+          }
+        ],
+        "order": 109,
+        "text": "Clock Font",
+        "type": "combo",
+        "value": "mono"
+      },
+      "clockopacity": {
+        "condition": "showclock.value == true",
+        "editable": true,
+        "index": 14,
+        "max": 1,
+        "min": 0.1,
+        "order": 114,
+        "precision": 2,
+        "step": 0.05,
+        "text": "Clock Opacity",
+        "type": "slider",
+        "value": 0.85
+      },
+      "clockstyle": {
+        "condition": "showclock.value == true",
+        "index": 8,
+        "options": [
+          {
+            "label": "ASCII Accretion",
+            "value": "ascii"
+          },
+          {
+            "label": "Clean Minimal",
+            "value": "minimal"
+          },
+          {
+            "label": "Orbital HUD",
+            "value": "hud"
+          },
+          {
+            "label": "Stacked Vertical",
+            "value": "stacked"
+          }
+        ],
+        "order": 108,
+        "text": "Clock Style",
+        "type": "combo",
+        "value": "ascii"
+      },
+      "clockx": {
+        "condition": "showclock.value == true",
+        "editable": true,
+        "index": 12,
+        "max": 0.48,
+        "min": -0.48,
+        "order": 112,
+        "precision": 2,
+        "step": 0.01,
+        "text": "Clock Position X",
+        "type": "slider",
+        "value": 0
+      },
+      "clocky": {
+        "condition": "showclock.value == true",
+        "editable": true,
+        "index": 13,
+        "max": 0.46,
+        "min": -0.46,
+        "order": 113,
+        "precision": 2,
+        "step": 0.01,
+        "text": "Clock Position Y",
+        "type": "slider",
+        "value": -0.39
+      },
+      "density": {
+        "editable": true,
+        "index": 3,
+        "max": 2,
+        "min": 0.5,
+        "order": 103,
+        "precision": 2,
+        "step": 0.05,
+        "text": "ASCII Density",
+        "type": "slider",
+        "value": 1.45
+      },
+      "digitspacing": {
+        "condition": "showclock.value == true",
+        "editable": true,
+        "index": 10,
+        "max": 0.6,
+        "min": -0.08,
+        "order": 110,
+        "precision": 2,
+        "step": 0.01,
+        "text": "Clock Digit Spacing",
+        "type": "slider",
+        "value": 0.14
+      },
+      "glow": {
+        "editable": true,
+        "index": 2,
+        "max": 2,
+        "min": 0,
+        "order": 102,
+        "precision": 2,
+        "step": 0.05,
+        "text": "Glow Intensity",
+        "type": "slider",
+        "value": 1
+      },
+      "letterspacing": {
+        "condition": "showclock.value == true",
+        "editable": true,
+        "index": 11,
+        "max": 0.8,
+        "min": -0.04,
+        "order": 111,
+        "precision": 2,
+        "step": 0.01,
+        "text": "Clock Letter Spacing",
+        "type": "slider",
+        "value": 0.24
+      },
+      "schemecolor": {
+        "order": 0,
+        "text": "ui_browse_properties_scheme_color",
+        "type": "color",
+        "value": "0 0 0"
+      },
+      "showclock": {
+        "index": 7,
+        "order": 107,
+        "text": "Show Clock Widget",
+        "type": "bool",
+        "value": true
+      },
+      "speed": {
+        "editable": true,
+        "index": 0,
+        "max": 3,
+        "min": 0,
+        "order": 100,
+        "precision": 2,
+        "step": 0.05,
+        "text": "Rotation Speed",
+        "type": "slider",
+        "value": 1
+      },
+      "zoom": {
+        "editable": true,
+        "index": 4,
+        "max": 2.4,
+        "min": 0.4,
+        "order": 104,
+        "precision": 2,
+        "step": 0.05,
+        "text": "Camera Zoom",
+        "type": "slider",
+        "value": 1.15
+      }
+    }
+  },
+  "preview": "preview.jpg",
+  "ratingsex": "none",
+  "ratingviolence": "none",
+  "tags": [
+    "Space",
+    "Sci-Fi"
+  ],
+  "title": "ASCII Black Hole — Ketpesh",
+  "type": "web",
+  "version": 1,
+  "workshopid": "3846775411",
+  "workshopurl": "steam://url/CommunityFilePage/3846775411",
+  "visibility": "public"
+}

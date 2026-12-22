@@ -1,0 +1,190 @@
+{
+  "title": "Supernova Prism — Stellar Collection",
+  "description": "Minimal WebGL 6-point crystal star live wallpaper with counter-rotating prismatic rosette rays, volumetric inner-lit nebula cloud, click shockwave, distant starfield, and adaptive audio bass reactivity. Created by Ketpesh.",
+  "type": "web",
+  "file": "index.html",
+  "preview": "preview.jpg",
+  "contentrating": "Everyone",
+  "tags": [
+    "Space",
+    "Abstract",
+    "Sci-Fi"
+  ],
+  "general": {
+    "supportsaudioprocessing": true,
+    "properties": {
+      "schemecolor": {
+        "order": 0,
+        "text": "ui_browse_properties_scheme_color",
+        "type": "color",
+        "value": "0 0.03 0.04"
+      },
+      "preset": {
+        "order": 1,
+        "text": "Color Preset",
+        "type": "combo",
+        "value": "aurora_veil",
+        "options": [
+          {
+            "label": "Aurora Veil",
+            "value": "aurora_veil"
+          },
+          {
+            "label": "Rose Quartz",
+            "value": "rose_quartz"
+          },
+          {
+            "label": "Deep Cosmos",
+            "value": "deep_cosmos"
+          },
+          {
+            "label": "Amber Nova",
+            "value": "amber_nova"
+          },
+          {
+            "label": "Jade Mist",
+            "value": "jade_mist"
+          },
+          {
+            "label": "Ghost Silver",
+            "value": "ghost_silver"
+          },
+          {
+            "label": "Custom",
+            "value": "custom"
+          }
+        ]
+      },
+      "corecolor": {
+        "condition": "preset.value == 'custom'",
+        "order": 2,
+        "text": "Core Color",
+        "type": "color",
+        "value": "0.965 1 0.976"
+      },
+      "glowcolor": {
+        "condition": "preset.value == 'custom'",
+        "order": 3,
+        "text": "Prism Color",
+        "type": "color",
+        "value": "0.314 0.949 0.847"
+      },
+      "nebulacolor": {
+        "condition": "preset.value == 'custom'",
+        "order": 4,
+        "text": "Nebula Color",
+        "type": "color",
+        "value": "0.173 0.259 1"
+      },
+      "starscale": {
+        "editable": true,
+        "min": 0.5,
+        "max": 1.7,
+        "precision": 2,
+        "step": 0.02,
+        "order": 5,
+        "text": "Star Size",
+        "type": "slider",
+        "value": 1
+      },
+      "spinspeed": {
+        "editable": true,
+        "min": 0,
+        "max": 1.8,
+        "precision": 2,
+        "step": 0.02,
+        "order": 6,
+        "text": "Counter-Spin",
+        "type": "slider",
+        "value": 0.36
+      },
+      "nebuladensity": {
+        "editable": true,
+        "min": 0,
+        "max": 1.6,
+        "precision": 2,
+        "step": 0.05,
+        "order": 7,
+        "text": "Nebula Cloud",
+        "type": "slider",
+        "value": 0.9
+      },
+      "echostrength": {
+        "editable": true,
+        "min": 0,
+        "max": 1,
+        "precision": 2,
+        "step": 0.02,
+        "order": 8,
+        "text": "Outer Rose Rays",
+        "type": "slider",
+        "value": 0.62
+      },
+      "stardust": {
+        "editable": true,
+        "min": 0,
+        "max": 1.3,
+        "precision": 2,
+        "step": 0.05,
+        "order": 9,
+        "text": "Starfield",
+        "type": "slider",
+        "value": 0.72
+      },
+      "chromaticfringe": {
+        "editable": true,
+        "min": 0,
+        "max": 2.2,
+        "precision": 2,
+        "step": 0.05,
+        "order": 10,
+        "text": "Chromatic Fringe",
+        "type": "slider",
+        "value": 1.15
+      },
+      "grainamount": {
+        "editable": true,
+        "min": 0,
+        "max": 0.08,
+        "precision": 3,
+        "step": 0.001,
+        "order": 11,
+        "text": "Film Grain",
+        "type": "slider",
+        "value": 0.025
+      },
+      "mouseinfluence": {
+        "editable": true,
+        "min": 0,
+        "max": 2,
+        "precision": 2,
+        "step": 0.05,
+        "order": 12,
+        "text": "Mouse Parallax",
+        "type": "slider",
+        "value": 1
+      },
+      "audioreactive": {
+        "order": 13,
+        "text": "Audio Bass Glow",
+        "type": "bool",
+        "value": true
+      },
+      "audiosensitivity": {
+        "condition": "audioreactive.value == true",
+        "editable": true,
+        "min": 0,
+        "max": 3,
+        "precision": 2,
+        "step": 0.05,
+        "order": 14,
+        "text": "Audio Sensitivity",
+        "type": "slider",
+        "value": 1
+      }
+    }
+  },
+  "ratingsex": "none",
+  "ratingviolence": "none",
+  "visibility": "public"
+}

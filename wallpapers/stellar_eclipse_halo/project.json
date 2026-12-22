@@ -1,0 +1,201 @@
+{
+  "title": "Eclipse Halo — Stellar Collection",
+  "description": "Minimal WebGL solar eclipse live wallpaper with flowing plasma corona, diamond-ring starburst flare, click shockwave, distant stars, mouse parallax, and adaptive audio bass reactivity. Created by Ketpesh.",
+  "type": "web",
+  "file": "index.html",
+  "preview": "preview.jpg",
+  "contentrating": "Everyone",
+  "tags": [
+    "Space",
+    "Abstract",
+    "Sci-Fi"
+  ],
+  "general": {
+    "supportsaudioprocessing": true,
+    "properties": {
+      "schemecolor": {
+        "order": 0,
+        "text": "ui_browse_properties_scheme_color",
+        "type": "color",
+        "value": "0.02 0.01 0.01"
+      },
+      "preset": {
+        "order": 1,
+        "text": "Color Preset",
+        "type": "combo",
+        "value": "solar_gold",
+        "options": [
+          {
+            "label": "Solar Gold",
+            "value": "solar_gold"
+          },
+          {
+            "label": "Lunar Cyan",
+            "value": "lunar_cyan"
+          },
+          {
+            "label": "Violet Corona",
+            "value": "violet_corona"
+          },
+          {
+            "label": "Blood Eclipse",
+            "value": "blood_eclipse"
+          },
+          {
+            "label": "Emerald Ring",
+            "value": "emerald_ring"
+          },
+          {
+            "label": "Obsidian Mono",
+            "value": "obsidian_mono"
+          },
+          {
+            "label": "Custom",
+            "value": "custom"
+          }
+        ]
+      },
+      "corecolor": {
+        "condition": "preset.value == 'custom'",
+        "order": 2,
+        "text": "Core Color",
+        "type": "color",
+        "value": "1 0.976 0.941"
+      },
+      "glowcolor": {
+        "condition": "preset.value == 'custom'",
+        "order": 3,
+        "text": "Corona Color",
+        "type": "color",
+        "value": "1 0.675 0.329"
+      },
+      "edgecolor": {
+        "condition": "preset.value == 'custom'",
+        "order": 4,
+        "text": "Rim Color",
+        "type": "color",
+        "value": "0.784 0.157 0.094"
+      },
+      "ringradius": {
+        "editable": true,
+        "min": 0.16,
+        "max": 0.36,
+        "precision": 3,
+        "step": 0.005,
+        "order": 5,
+        "text": "Eclipse Size",
+        "type": "slider",
+        "value": 0.255
+      },
+      "coronaintensity": {
+        "editable": true,
+        "min": 0.4,
+        "max": 1.8,
+        "precision": 2,
+        "step": 0.02,
+        "order": 6,
+        "text": "Corona Glow",
+        "type": "slider",
+        "value": 1
+      },
+      "flareangle": {
+        "editable": true,
+        "min": -180,
+        "max": 180,
+        "precision": 0,
+        "step": 1,
+        "order": 7,
+        "text": "Diamond Angle",
+        "type": "slider",
+        "value": 34
+      },
+      "flareorbitspeed": {
+        "editable": true,
+        "min": 0,
+        "max": 1.5,
+        "precision": 2,
+        "step": 0.02,
+        "order": 8,
+        "text": "Flare Drift",
+        "type": "slider",
+        "value": 0.22
+      },
+      "plasmaspeed": {
+        "editable": true,
+        "min": 0,
+        "max": 2.5,
+        "precision": 2,
+        "step": 0.05,
+        "order": 9,
+        "text": "Corona Flow",
+        "type": "slider",
+        "value": 1
+      },
+      "stardust": {
+        "editable": true,
+        "min": 0,
+        "max": 1.2,
+        "precision": 2,
+        "step": 0.05,
+        "order": 10,
+        "text": "Distant Stars",
+        "type": "slider",
+        "value": 0.55
+      },
+      "chromaticfringe": {
+        "editable": true,
+        "min": 0,
+        "max": 2.2,
+        "precision": 2,
+        "step": 0.05,
+        "order": 11,
+        "text": "Chromatic Fringe",
+        "type": "slider",
+        "value": 1
+      },
+      "grainamount": {
+        "editable": true,
+        "min": 0,
+        "max": 0.08,
+        "precision": 3,
+        "step": 0.001,
+        "order": 12,
+        "text": "Film Grain",
+        "type": "slider",
+        "value": 0.025
+      },
+      "mouseinfluence": {
+        "editable": true,
+        "min": 0,
+        "max": 2,
+        "precision": 2,
+        "step": 0.05,
+        "order": 13,
+        "text": "Mouse Parallax",
+        "type": "slider",
+        "value": 1
+      },
+      "audioreactive": {
+        "order": 14,
+        "text": "Audio Bass Glow",
+        "type": "bool",
+        "value": true
+      },
+      "audiosensitivity": {
+        "condition": "audioreactive.value == true",
+        "editable": true,
+        "min": 0,
+        "max": 3,
+        "precision": 2,
+        "step": 0.05,
+        "order": 15,
+        "text": "Audio Sensitivity",
+        "type": "slider",
+        "value": 1
+      }
+    }
+  },
+  "ratingsex": "none",
+  "ratingviolence": "none",
+  "visibility": "public"
+}

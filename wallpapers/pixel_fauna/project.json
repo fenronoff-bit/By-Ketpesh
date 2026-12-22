@@ -1,0 +1,175 @@
+{
+  "title": "Pixel Fauna — Ketpesh",
+  "description": "Interactive ASCII & pixel-art live wallpaper featuring luminous butterflies, turtles, koi fish, dragonflies, jellyfish, and a procedural custom creature generator with shimmering grid trails. Fully customizable species, density, speed, size, hue shift, wave motion, flow direction, shimmer, and sparkle. Created by Ketpesh.",
+  "type": "web",
+  "file": "index.html",
+  "preview": "preview.jpg",
+  "contentrating": "Everyone",
+  "ratingsex": "none",
+  "ratingviolence": "none",
+  "visibility": "public",
+  "tags": [
+    "Pixel art",
+    "Animal",
+    "Relaxing"
+  ],
+  "general": {
+    "properties": {
+      "schemecolor": {
+        "order": 0,
+        "text": "ui_browse_properties_scheme_color",
+        "type": "color",
+        "value": "0.027 0.027 0.043"
+      },
+      "mode": {
+        "order": 1,
+        "text": "Animal Species",
+        "type": "combo",
+        "value": "all",
+        "options": [
+          {
+            "label": "All Species",
+            "value": "all"
+          },
+          {
+            "label": "Butterfly",
+            "value": "butterfly"
+          },
+          {
+            "label": "Turtle",
+            "value": "turtle"
+          },
+          {
+            "label": "Koi",
+            "value": "koi"
+          },
+          {
+            "label": "Dragonfly",
+            "value": "dragonfly"
+          },
+          {
+            "label": "Jellyfish",
+            "value": "jellyfish"
+          },
+          {
+            "label": "Custom Procedural",
+            "value": "custom"
+          }
+        ]
+      },
+      "customprompt": {
+        "condition": "mode.value == 'custom'",
+        "order": 2,
+        "text": "Custom Creature Prompt",
+        "type": "textinput",
+        "value": "Cosmic Phoenix"
+      },
+      "customvariant": {
+        "condition": "mode.value == 'custom'",
+        "editable": true,
+        "min": 1,
+        "max": 4,
+        "precision": 0,
+        "step": 1,
+        "order": 3,
+        "text": "Custom Variant (1-4)",
+        "type": "slider",
+        "value": 1
+      },
+      "count": {
+        "editable": true,
+        "min": 5,
+        "max": 60,
+        "precision": 0,
+        "step": 1,
+        "order": 4,
+        "text": "Count / Density",
+        "type": "slider",
+        "value": 24
+      },
+      "speed": {
+        "editable": true,
+        "min": 0.1,
+        "max": 3,
+        "precision": 2,
+        "step": 0.05,
+        "order": 5,
+        "text": "Speed",
+        "type": "slider",
+        "value": 1
+      },
+      "size": {
+        "editable": true,
+        "min": 0.5,
+        "max": 2.5,
+        "precision": 2,
+        "step": 0.05,
+        "order": 6,
+        "text": "Size",
+        "type": "slider",
+        "value": 1
+      },
+      "hueshift": {
+        "editable": true,
+        "min": -180,
+        "max": 180,
+        "precision": 0,
+        "step": 1,
+        "order": 7,
+        "text": "Hue Shift (deg)",
+        "type": "slider",
+        "value": 0
+      },
+      "wave": {
+        "editable": true,
+        "min": 0,
+        "max": 2,
+        "precision": 2,
+        "step": 0.05,
+        "order": 8,
+        "text": "Movement / Wave",
+        "type": "slider",
+        "value": 1
+      },
+      "direction": {
+        "editable": true,
+        "min": 0,
+        "max": 360,
+        "precision": 0,
+        "step": 1,
+        "order": 9,
+        "text": "Flow Direction (deg)",
+        "type": "slider",
+        "value": 0
+      },
+      "shimmer": {
+        "editable": true,
+        "min": 0,
+        "max": 1,
+        "precision": 2,
+        "step": 0.01,
+        "order": 10,
+        "text": "Shimmer",
+        "type": "slider",
+        "value": 0.4
+      },
+      "sparkle": {
+        "editable": true,
+        "min": 0,
+        "max": 1,
+        "precision": 2,
+        "step": 0.01,
+        "order": 11,
+        "text": "Sparkle",
+        "type": "slider",
+        "value": 0.3
+      },
+      "showui": {
+        "order": 12,
+        "text": "Show On-Screen Controls",
+        "type": "bool",
+        "value": false
+      }
+    }
+  }
+}

@@ -1,0 +1,302 @@
+{
+  "title": "Starburst — Minimal Light Streak",
+  "description": "Minimal WebGL starburst and diagonal light streak animated wallpaper with smooth star rotation (pendulum or continuous spin), subtle converging secondary echo rays, 4 curated style variants, 6 color presets, mouse parallax, click burst, film grain, and audio-reactive glow. Created by Ketpesh.",
+  "type": "web",
+  "file": "index.html",
+  "preview": "preview.jpg",
+  "contentrating": "Everyone",
+  "tags": [
+    "Abstract",
+    "Sci-Fi"
+  ],
+  "general": {
+    "supportsaudioprocessing": true,
+    "properties": {
+      "schemecolor": {
+        "order": 0,
+        "text": "ui_browse_properties_scheme_color",
+        "type": "color",
+        "value": "0 0.02 0.03"
+      },
+      "stylevariant": {
+        "order": 1,
+        "text": "Style Variant",
+        "type": "combo",
+        "value": "abyss_classic",
+        "options": [
+          {
+            "label": "Abyss Classic (Pendulum + Echo)",
+            "value": "abyss_classic"
+          },
+          {
+            "label": "Prism Drift (Counter-Spin)",
+            "value": "prism_drift"
+          },
+          {
+            "label": "Eclipse Silk (Sharp Minimal)",
+            "value": "eclipse_silk"
+          },
+          {
+            "label": "Ember Horizon (Warm Glow)",
+            "value": "ember_horizon"
+          },
+          {
+            "label": "Custom (Manual Controls)",
+            "value": "custom"
+          }
+        ]
+      },
+      "preset": {
+        "condition": "stylevariant.value == 'custom'",
+        "order": 2,
+        "text": "Color Preset",
+        "type": "combo",
+        "value": "abyss_blue",
+        "options": [
+          {
+            "label": "Abyss Blue",
+            "value": "abyss_blue"
+          },
+          {
+            "label": "Ultraviolet",
+            "value": "ultraviolet"
+          },
+          {
+            "label": "Sakura",
+            "value": "sakura"
+          },
+          {
+            "label": "Ember",
+            "value": "ember"
+          },
+          {
+            "label": "Toxic",
+            "value": "toxic"
+          },
+          {
+            "label": "Mono",
+            "value": "mono"
+          },
+          {
+            "label": "Custom",
+            "value": "custom"
+          }
+        ]
+      },
+      "corecolor": {
+        "condition": "stylevariant.value == 'custom' && preset.value == 'custom'",
+        "order": 3,
+        "text": "Core Color",
+        "type": "color",
+        "value": "0.949 1 1"
+      },
+      "glowcolor": {
+        "condition": "stylevariant.value == 'custom' && preset.value == 'custom'",
+        "order": 4,
+        "text": "Glow Color",
+        "type": "color",
+        "value": "0.184 0.902 1"
+      },
+      "edgecolor": {
+        "condition": "stylevariant.value == 'custom' && preset.value == 'custom'",
+        "order": 5,
+        "text": "Edge Color",
+        "type": "color",
+        "value": "0 0.341 1"
+      },
+      "starrotationmode": {
+        "condition": "stylevariant.value == 'custom'",
+        "order": 6,
+        "text": "Star Rotation Mode",
+        "type": "combo",
+        "value": "pendulum",
+        "options": [
+          {
+            "label": "Pendulum",
+            "value": "pendulum"
+          },
+          {
+            "label": "Continuous Spin",
+            "value": "spin"
+          },
+          {
+            "label": "Off",
+            "value": "off"
+          }
+        ]
+      },
+      "starrotationspeed": {
+        "condition": "stylevariant.value == 'custom' && starrotationmode.value != 'off'",
+        "editable": true,
+        "min": 0,
+        "max": 2.5,
+        "precision": 2,
+        "step": 0.05,
+        "order": 7,
+        "text": "Star Rotation Speed",
+        "type": "slider",
+        "value": 0.38
+      },
+      "starpendulumangle": {
+        "condition": "stylevariant.value == 'custom' && starrotationmode.value == 'pendulum'",
+        "editable": true,
+        "min": 2,
+        "max": 45,
+        "precision": 1,
+        "step": 0.5,
+        "order": 8,
+        "text": "Pendulum Swing (deg)",
+        "type": "slider",
+        "value": 12.5
+      },
+      "secondaryrays": {
+        "condition": "stylevariant.value == 'custom'",
+        "editable": true,
+        "min": 0,
+        "max": 1,
+        "precision": 2,
+        "step": 0.02,
+        "order": 9,
+        "text": "Converging Echo Rays",
+        "type": "slider",
+        "value": 0.48
+      },
+      "angle": {
+        "condition": "stylevariant.value == 'custom'",
+        "editable": true,
+        "min": -90,
+        "max": 90,
+        "precision": 1,
+        "step": 0.5,
+        "order": 10,
+        "text": "Streak Angle (deg)",
+        "type": "slider",
+        "value": 25
+      },
+      "starsize": {
+        "condition": "stylevariant.value == 'custom'",
+        "editable": true,
+        "min": 0.35,
+        "max": 1.9,
+        "precision": 2,
+        "step": 0.01,
+        "order": 11,
+        "text": "Star Size",
+        "type": "slider",
+        "value": 1
+      },
+      "starsharpness": {
+        "condition": "stylevariant.value == 'custom'",
+        "editable": true,
+        "min": 0.25,
+        "max": 2,
+        "precision": 2,
+        "step": 0.01,
+        "order": 12,
+        "text": "Star Sharpness",
+        "type": "slider",
+        "value": 1
+      },
+      "glowblur": {
+        "condition": "stylevariant.value == 'custom'",
+        "editable": true,
+        "min": 0.35,
+        "max": 2.1,
+        "precision": 2,
+        "step": 0.01,
+        "order": 13,
+        "text": "Glow Blur",
+        "type": "slider",
+        "value": 1
+      },
+      "streakwidth": {
+        "condition": "stylevariant.value == 'custom'",
+        "editable": true,
+        "min": 0.25,
+        "max": 2.2,
+        "precision": 2,
+        "step": 0.01,
+        "order": 14,
+        "text": "Streak Width",
+        "type": "slider",
+        "value": 1
+      },
+      "grainamount": {
+        "condition": "stylevariant.value == 'custom'",
+        "editable": true,
+        "min": 0,
+        "max": 0.09,
+        "precision": 3,
+        "step": 0.001,
+        "order": 15,
+        "text": "Film Grain",
+        "type": "slider",
+        "value": 0.026
+      },
+      "pulsespeed": {
+        "condition": "stylevariant.value == 'custom'",
+        "editable": true,
+        "min": 0,
+        "max": 2.5,
+        "precision": 2,
+        "step": 0.05,
+        "order": 16,
+        "text": "Pulse Speed",
+        "type": "slider",
+        "value": 1
+      },
+      "mouseinfluence": {
+        "condition": "stylevariant.value == 'custom'",
+        "editable": true,
+        "min": 0,
+        "max": 2,
+        "precision": 2,
+        "step": 0.05,
+        "order": 17,
+        "text": "Mouse Parallax",
+        "type": "slider",
+        "value": 1
+      },
+      "chromaticfringe": {
+        "condition": "stylevariant.value == 'custom'",
+        "editable": true,
+        "min": 0,
+        "max": 2.5,
+        "precision": 2,
+        "step": 0.05,
+        "order": 18,
+        "text": "Chromatic Fringe",
+        "type": "slider",
+        "value": 1
+      },
+      "particles": {
+        "condition": "stylevariant.value == 'custom'",
+        "order": 19,
+        "text": "Faint Streak Particles",
+        "type": "bool",
+        "value": false
+      },
+      "audioreactive": {
+        "order": 20,
+        "text": "Audio Bass Glow",
+        "type": "bool",
+        "value": true
+      },
+      "audiosensitivity": {
+        "condition": "audioreactive.value == true",
+        "editable": true,
+        "min": 0,
+        "max": 3,
+        "precision": 2,
+        "step": 0.05,
+        "order": 21,
+        "text": "Audio Sensitivity",
+        "type": "slider",
+        "value": 1
+      }
+    }
+  },
+  "ratingsex": "none",
+  "ratingviolence": "none",
+  "visibility": "public"
+}

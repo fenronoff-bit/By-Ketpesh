@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Starburst — Animated Wallpaper</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000507;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      color: #e6f2f7;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #wallpaper {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: default;
+    }
+
+    #panel {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      width: 304px;
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
+      padding: 12px 13px;
+      border-radius: 14px;
+      background: rgba(3, 9, 14, 0.76);
+      backdrop-filter: blur(20px) saturate(135%);
+      -webkit-backdrop-filter: blur(20px) saturate(135%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      font-size: 11.5px;
+      line-height: 1.28;
+      z-index: 10;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  visibility 0.35s linear;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+    }
+
+    #panel.hidden {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.98);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #panel::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    #panel::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 4px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .panel-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(236, 248, 255, 0.92);
+    }
+
+    .panel-hint {
+      font-size: 10px;
+      color: rgba(200, 224, 236, 0.55);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .section {
+      margin-bottom: 8px;
+    }
+
+    .section:last-child {
+      margin-bottom: 0;
+    }
+
+    .section-label {
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: rgba(185, 214, 230, 0.5);
+      margin-bottom: 5px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+    }
+
+    .preset-btn, .seg-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.04);
+      color: rgba(235, 246, 252, 0.88);
+      font: inherit;
+      font-size: 10.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+    }
+
+    .preset-btn:hover, .seg-btn:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .preset-btn.active, .seg-btn.active {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.36);
+      color: #ffffff;
+    }
+
+    .preset-btn:active, .seg-btn:active {
+      transform: scale(0.98);
+    }
+
+    .seg-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+
+    .seg-btn {
+      justify-content: center;
+      padding: 5px 4px;
+    }
+
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .colors {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .color-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 7px;
+      padding: 5px 6px;
+    }
+
+    .color-item label {
+      font-size: 9.5px;
+      color: rgba(205, 226, 238, 0.72);
+    }
+
+    .color-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .color-item input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 17px;
+      height: 17px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 4px;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .color-item input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    .color-item input[type="color"]::-webkit-color-swatch {
+      border: none;
+      border-radius: 3px;
+    }
+
+    .color-hex {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 9.5px;
+      color: rgba(230, 242, 248, 0.78);
+    }
+
+    .control-row {
+      margin-bottom: 5px;
+    }
+
+    .control-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2px;
+    }
+
+    .control-head label {
+      color: rgba(220, 237, 247, 0.82);
+      font-size: 10.5px;
+    }
+
+    .control-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+      color: rgba(185, 222, 242, 0.72);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.13);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #eaf8ff;
+      border: 2px solid rgba(6, 16, 24, 0.9);
+      box-shadow: 0 0 8px rgba(47, 230, 255, 0.45);
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.14);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #eaf8ff;
+      border: 2px solid rgba(6, 16, 24, 0.9);
+      box-shadow: 0 0 8px rgba(47, 230, 255, 0.45);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      cursor: pointer;
+    }
+
+    .toggle-row span {
+      font-size: 10.5px;
+      color: rgba(226, 240, 248, 0.85);
+    }
+
+    .switch {
+      position: relative;
+      width: 32px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      transition: background 0.2s ease;
+    }
+
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #dcebf3;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+    }
+
+    .switch input:checked + .switch-track {
+      background: rgba(47, 230, 255, 0.55);
+    }
+
+    .switch input:checked + .switch-track::after {
+      transform: translateX(15px);
+      background: #ffffff;
+    }
+
+    .exports {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .export-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      width: 100%;
+      padding: 6px 4px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.045);
+      color: rgba(235, 246, 252, 0.9);
+      font: inherit;
+      font-size: 10.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+    }
+
+    .export-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .export-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .export-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .export-dim {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 9.5px;
+      color: rgba(180, 215, 235, 0.65);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="wallpaper"></canvas>
+
+  <aside id="panel" aria-label="Wallpaper controls">
+    <div class="panel-header">
+      <span class="panel-title">Controls</span>
+      <span class="panel-hint">H to toggle</span>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Style Variants</div>
+      <div class="grid-2" id="variantList"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Color Presets</div>
+      <div class="grid-2" id="presetList"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Palette</div>
+      <div class="colors">
+        <div class="color-item">
+          <label for="coreColor">Core</label>
+          <div class="color-input-wrap">
+            <input id="coreColor" type="color" />
+            <span class="color-hex" id="coreColorHex"></span>
+          </div>
+        </div>
+        <div class="color-item">
+          <label for="glowColor">Glow</label>
+          <div class="color-input-wrap">
+            <input id="glowColor" type="color" />
+            <span class="color-hex" id="glowColorHex"></span>
+          </div>
+        </div>
+        <div class="color-item">
+          <label for="edgeColor">Edge</label>
+          <div class="color-input-wrap">
+            <input id="edgeColor" type="color" />
+            <span class="color-hex" id="edgeColorHex"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Star Motion &amp; Echo Rays</div>
+      <div class="seg-group" id="rotationModeGroup">
+        <button type="button" class="seg-btn" data-rot-mode="off">Off</button>
+        <button type="button" class="seg-btn" data-rot-mode="pendulum">Pendulum</button>
+        <button type="button" class="seg-btn" data-rot-mode="spin">Spin</button>
+      </div>
+      <div id="rotationSliderList"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Shader</div>
+      <div id="sliderList"></div>
+    </div>
+
+    <div class="section">
+      <label class="toggle-row" for="particlesToggle">
+        <span>Faint Streak Particles</span>
+        <span class="switch">
+          <input id="particlesToggle" type="checkbox" />
+          <span class="switch-track"></span>
+        </span>
+      </label>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Download PNG</div>
+      <div class="exports">
+        <button class="export-btn" data-export="3840x2160">
+          <span>4K UHD</span>
+          <span class="export-dim">3840×2160</span>
+        </button>
+        <button class="export-btn" data-export="2560x1440">
+          <span>QHD</span>
+          <span class="export-dim">2560×1440</span>
+        </button>
+        <button class="export-btn" data-export="1290x2796">
+          <span>Mobile</span>
+          <span class="export-dim">1290×2796</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // =========================================================================
+      // Central Configuration
+      // =========================================================================
+      const CONFIG = {
+        backgroundColor: "#000507",
+        coreColor: "#F2FFFF",
+        glowColor: "#2FE6FF",
+        edgeColor: "#0057FF",
+        activePreset: "Abyss Blue",
+        activeVariant: "abyss_classic",
+
+        angle: 25,                    // degrees, bottom-left to top-right
+        starRotationMode: "pendulum", // "off" | "pendulum" | "spin"
+        starRotationSpeed: 0.38,      // smooth rotation speed multiplier
+        starPendulumAngle: 12.5,      // degrees max swing each way in pendulum mode
+        secondaryRays: 0.48,          // subtle converging secondary 4-point echo rays (0..1)
+
+        starSize: 1.0,                // overall starburst scale
+        starSharpness: 1.0,           // 4-point arm pinch & definition
+        glowBlur: 1.0,                // atmospheric softness / blur radius
+        streakWidth: 1.0,             // diagonal streak thickness
+        grainAmount: 0.026,           // fine animated film grain amplitude
+        pulseSpeed: 1.0,              // 1.0 => ~7s breathing period
+        mouseInfluence: 1.0,          // 1.0 => max 4% screen parallax shift
+        chromaticFringe: 1.0,         // diagonal R/B dispersion intensity
+        particles: false,             // faint particles along streak (off by default)
+        audioReactive: true,          // Wallpaper Engine bass reactivity toggle
+        audioSensitivity: 1.0,        // user-adjustable audio response multiplier (0..3)
+
+        pulsePeriodSeconds: 7.0,
+        maxMouseOffsetFraction: 0.04,
+        streakParallaxRatio: 0.36,
+        burstDurationSeconds: 0.8,
+        maxDevicePixelRatio: 1.5,
+        panelAutoHideMs: 3000,
+        audioBassGain: 1.05,
+        fpsLimit: 0,                  // 0 = uncapped (updated by Wallpaper Engine)
+      };
+
+      const PRESETS = [
+        { id: "abyss_blue",  name: "Abyss Blue",  core: "#F2FFFF", glow: "#2FE6FF", edge: "#0057FF" },
+        { id: "ultraviolet", name: "Ultraviolet", core: "#F5F0FF", glow: "#B18CFF", edge: "#5B21FF" },
+        { id: "sakura",      name: "Sakura",      core: "#FFF5F7", glow: "#FFB7C9", edge: "#FF5C7A" },
+        { id: "ember",       name: "Ember",       core: "#FFF3E8", glow: "#FF9A5C", edge: "#E8321E" },
+        { id: "toxic",       name: "Toxic",       core: "#F7FFE8", glow: "#B6FF4D", edge: "#00B36B" },
+        { id: "mono",        name: "Mono",        core: "#FFFFFF", glow: "#D8E2E8", edge: "#5A6B75" },
+      ];
+
+      const VARIANTS = [
+        {
+          id: "abyss_classic",
+          name: "Abyss Classic",
+          swatch: "#2FE6FF",
+          edge: "#0057FF",
+          settings: {
+            presetId: "abyss_blue",
+            angle: 25,
+            starRotationMode: "pendulum",
+            starRotationSpeed: 0.38,
+            starPendulumAngle: 12.5,
+            secondaryRays: 0.48,
+            starSize: 1.0,
+            starSharpness: 1.0,
+            glowBlur: 1.0,
+            streakWidth: 1.0,
+            grainAmount: 0.026,
+            pulseSpeed: 1.0,
+            chromaticFringe: 1.0,
+            particles: false,
+          },
+        },
+        {
+          id: "prism_drift",
+          name: "Prism Drift",
+          swatch: "#B18CFF",
+          edge: "#5B21FF",
+          settings: {
+            presetId: "ultraviolet",
+            angle: 28,
+            starRotationMode: "spin",
+            starRotationSpeed: 0.32,
+            starPendulumAngle: 15,
+            secondaryRays: 0.62,
+            starSize: 1.08,
+            starSharpness: 0.92,
+            glowBlur: 1.18,
+            streakWidth: 1.12,
+            grainAmount: 0.028,
+            pulseSpeed: 0.85,
+            chromaticFringe: 1.45,
+            particles: true,
+          },
+        },
+        {
+          id: "eclipse_silk",
+          name: "Eclipse Silk",
+          swatch: "#D8E2E8",
+          edge: "#5A6B75",
+          settings: {
+            presetId: "abyss_blue",
+            angle: 22,
+            starRotationMode: "pendulum",
+            starRotationSpeed: 0.28,
+            starPendulumAngle: 16,
+            secondaryRays: 0.56,
+            starSize: 0.94,
+            starSharpness: 1.38,
+            glowBlur: 0.86,
+            streakWidth: 0.72,
+            grainAmount: 0.032,
+            pulseSpeed: 0.9,
+            chromaticFringe: 0.85,
+            particles: false,
+          },
+        },
+        {
+          id: "ember_horizon",
+          name: "Ember Horizon",
+          swatch: "#FF9A5C",
+          edge: "#E8321E",
+          settings: {
+            presetId: "ember",
+            angle: 18,
+            starRotationMode: "pendulum",
+            starRotationSpeed: 0.34,
+            starPendulumAngle: 10.5,
+            secondaryRays: 0.44,
+            starSize: 1.06,
+            starSharpness: 0.88,
+            glowBlur: 1.24,
+            streakWidth: 1.28,
+            grainAmount: 0.028,
+            pulseSpeed: 0.95,
+            chromaticFringe: 1.15,
+            particles: true,
+          },
+        },
+      ];
+
+      const ROTATION_SLIDER_SPECS = [
+        { key: "starRotationSpeed", label: "Rotation Speed", min: 0.0, max: 2.5, step: 0.05, fmt: v => `${v.toFixed(2)}×` },
+        { key: "starPendulumAngle", label: "Pendulum Swing", min: 2.0, max: 45,  step: 0.5,  fmt: v => `±${v.toFixed(1)}°` },
+        { key: "secondaryRays",     label: "Echo Rays",      min: 0.0, max: 1.0, step: 0.02, fmt: v => `${Math.round(v * 100)}%` },
+      ];
+
+      const SLIDER_SPECS = [
+        { key: "angle",           label: "Angle",            min: -90,  max: 90,    step: 0.5,   fmt: v => `${v.toFixed(1)}°` },
+        { key: "starSize",        label: "Star Size",        min: 0.35, max: 1.9,   step: 0.01,  fmt: v => v.toFixed(2) },
+        { key: "starSharpness",   label: "Star Sharpness",   min: 0.25, max: 2.0,   step: 0.01,  fmt: v => v.toFixed(2) },
+        { key: "glowBlur",        label: "Glow Blur",        min: 0.35, max: 2.1,   step: 0.01,  fmt: v => v.toFixed(2) },
+        { key: "streakWidth",     label: "Streak Width",     min: 0.25, max: 2.2,   step: 0.01,  fmt: v => v.toFixed(2) },
+        { key: "grainAmount",     label: "Grain Amount",     min: 0.0,  max: 0.09,  step: 0.001, fmt: v => v.toFixed(3) },
+        { key: "pulseSpeed",      label: "Pulse Speed",      min: 0.0,  max: 2.5,   step: 0.05,  fmt: v => `${v.toFixed(2)}×` },
+        { key: "mouseInfluence",  label: "Mouse Influence",  min: 0.0,  max: 2.0,   step: 0.05,  fmt: v => `${Math.round(v * 100)}%` },
+        { key: "chromaticFringe", label: "Chromatic Fringe", min: 0.0,  max: 2.5,   step: 0.05,  fmt: v => v.toFixed(2) },
+        { key: "audioSensitivity",label: "Audio Sensitivity",min: 0.0,  max: 3.0,   step: 0.05,  fmt: v => `${Math.round(v * 100)}%` },
+      ];
+
+      // =========================================================================
+      // Shaders
+      // =========================================================================
+      const VERT_SRC = `
+        attribute vec2 a_pos;
+        void main() {
+          gl_Position = vec4(a_pos, 0.0, 1.0);
+        }
+      `;
+
+      const FRAG_SRC = `
+        precision highp float;
+
+        uniform vec2  u_resolution;
+        uniform float u_time;
+        uniform float u_grainSeed;
+
+        uniform vec3  u_bgColor;
+        uniform vec3  u_coreColor;
+        uniform vec3  u_glowColor;
+        uniform vec3  u_edgeColor;
+
+        uniform float u_angle;
+        uniform float u_starRotOffset;
+        uniform float u_starRot2Offset;
+        uniform float u_secondaryRays;
+        uniform float u_starSize;
+        uniform float u_starSharpness;
+        uniform float u_glowBlur;
+        uniform float u_streakWidth;
+        uniform float u_grainAmount;
+        uniform float u_pulseSpeed;
+        uniform float u_pulsePeriod;
+        uniform float u_chromaticFringe;
+        uniform float u_particles;
+
+        uniform vec2  u_starOffset;
+        uniform vec2  u_streakOffset;
+        uniform float u_burst;
+        uniform float u_audioBass;
+
+        const float TAU = 6.28318530718;
+
+        // High-frequency hash for fine film grain
+        float hash12(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+
+        vec2 hash22(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.xx + p3.yz) * p3.zy);
+        }
+
+        // Interleaved Gradient Noise for banding-free dithering
+        float ign(vec2 xy) {
+          return fract(52.9829189 * fract(dot(xy, vec2(0.06711056, 0.00583715))));
+        }
+
+        // Spectral outer fringe tint: gives Abyss Blue a rich blue-to-violet outer edge
+        // while keeping Mono neutral and warm presets harmonious.
+        vec3 computeFringeColor(vec3 edgeCol) {
+          float maxC = max(edgeCol.r, max(edgeCol.g, edgeCol.b));
+          float minC = min(edgeCol.r, min(edgeCol.g, edgeCol.b));
+          float sat = maxC - minC;
+          vec3 violetShift = vec3(
+            clamp(edgeCol.r + edgeCol.b * 0.62 * sat, 0.0, 1.0),
+            edgeCol.g * (1.0 - 0.72 * sat),
+            clamp(edgeCol.b * 1.05 + edgeCol.r * 0.22 * sat, 0.0, 1.0)
+          );
+          return mix(edgeCol, violetShift, clamp(0.35 + u_chromaticFringe * 0.55, 0.0, 0.96));
+        }
+
+        // Faint procedural particles drifting along the diagonal streak toward the star
+        vec3 evalParticles(vec2 qStreak, vec2 dir, vec2 perp, float widthScale) {
+          float sAlong = dot(qStreak, dir);
+          float sAcross = dot(qStreak, perp);
+
+          float band = exp(-(sAcross * sAcross) / max(0.002, 2.0 * pow(0.19 * widthScale, 2.0)));
+          if (band < 0.01) return vec3(0.0);
+
+          vec3 acc = vec3(0.0);
+          for (int layer = 0; layer < 2; layer++) {
+            float fl = float(layer);
+            float density = mix(11.5, 19.0, fl);
+            float speed = mix(0.16, 0.27, fl);
+            vec2 gridPos = vec2(sAlong * density - u_time * speed, sAcross * density);
+            vec2 cell = floor(gridPos);
+            vec2 f = fract(gridPos);
+
+            vec2 rnd = hash22(cell + fl * 71.3);
+            if (rnd.x > 0.62) {
+              vec2 center = 0.2 + 0.6 * rnd;
+              float dist = length(f - center);
+              float radius = mix(0.045, 0.095, fract(rnd.y * 17.3));
+              float speck = exp(-(dist * dist) / (radius * radius));
+              float twinkle = 0.45 + 0.55 * sin(u_time * (1.6 + rnd.x * 2.4) + rnd.y * TAU);
+              float nearStarBoost = 0.45 + 0.75 * exp(-sAlong * sAlong * 1.4);
+              vec3 col = mix(u_glowColor, u_coreColor, fract(rnd.x * 11.7));
+              acc += col * speck * twinkle * nearStarBoost * mix(0.22, 0.14, fl);
+            }
+          }
+          return acc * band * u_particles;
+        }
+
+        // Evaluates all additive luminous layers at position p
+        vec3 evalLightLayers(
+          vec2 p,
+          vec2 starOrigin,
+          vec2 streakOrigin,
+          vec2 dir,
+          vec2 perp,
+          vec2 starDir,
+          vec2 starPerp,
+          vec2 echoDir,
+          vec2 echoPerp,
+          float convergence,
+          vec3 fringeColor,
+          float breathSize,
+          float starBrightness
+        ) {
+          // --- Layer 2 & 3: Diagonal Light Streak (Wide + Narrow Core) ---
+          vec2 qStreak = p - streakOrigin;
+          float sAlong  = dot(qStreak, dir);
+          float sAcross = dot(qStreak, perp);
+
+          // Flowing gradient waves drifting slowly from bottom-left toward the star
+          float flowWave1 = 0.5 + 0.5 * sin(sAlong * 2.35 - u_time * 0.42 + 0.30 * sin(sAlong * 1.05 - u_time * 0.19));
+          float flowWave2 = 0.5 + 0.5 * sin(sAlong * 4.40 - u_time * 0.71 + sAcross * 1.6);
+          float flow = mix(flowWave1, flowWave2, 0.30);
+
+          float wScale = max(0.18, u_streakWidth);
+          float wideSigma = 0.165 * wScale * (1.0 + 0.16 * abs(sAlong));
+          float wideGauss = exp(-(sAcross * sAcross) / (2.0 * wideSigma * wideSigma));
+          float wideTail  = 1.0 / (1.0 + (sAcross * sAcross) / (wideSigma * wideSigma * 2.35));
+          float wideCross = mix(wideGauss, wideTail * wideTail, 0.32);
+
+          float alongEnv = (0.48 + 0.58 * exp(-pow(sAlong - 0.06, 2.0) * 0.75))
+                         * smoothstep(-1.85, -0.35, sAlong) * 0.35 + 0.65;
+          float wideLong = (0.46 + 0.64 * exp(-pow(sAlong - 0.04, 2.0) * 0.62)) * alongEnv;
+
+          float wideEnergy = wideCross * wideLong * (0.76 + 0.28 * flow) * (1.0 + 0.18 * u_burst + 0.52 * u_audioBass);
+
+          float edgeBlend = exp(-(sAcross * sAcross) / (2.0 * wideSigma * wideSigma * 0.48));
+          vec3 wideColor = mix(fringeColor, u_edgeColor, smoothstep(0.08, 0.68, wideCross));
+          wideColor = mix(wideColor, u_glowColor, edgeBlend * (0.28 + 0.26 * flow));
+          vec3 layerWideStreak = wideColor * wideEnergy * 0.48;
+
+          float narrowSigma = 0.030 * (0.45 + 0.55 * wScale) * (1.0 + 0.22 * abs(sAlong));
+          float narrowCross = exp(-(sAcross * sAcross) / (2.0 * narrowSigma * narrowSigma));
+          float narrowLong  = exp(-abs(sAlong) * (sAlong > 0.0 ? 0.68 : 1.02));
+          float narrowEnergy = narrowCross * (0.22 + 0.78 * narrowLong) * (0.82 + 0.26 * flow)
+                             * (1.0 + 0.28 * u_burst + 0.68 * u_audioBass);
+          vec3 narrowColor = mix(u_edgeColor, u_glowColor, 0.72);
+          narrowColor = mix(narrowColor, u_coreColor, 0.30 * narrowCross * narrowLong);
+          vec3 layerNarrowStreak = narrowColor * narrowEnergy * 0.38;
+
+          // --- Layer 4 & 5: Primary Soft Blurred 4-Point Starburst ---
+          vec2 qStar = p - starOrigin;
+          float sxRaw = dot(qStar, starDir);
+          float syRaw = dot(qStar, starPerp);
+
+          float effSize = max(0.15, u_starSize) * breathSize * (1.0 + 0.22 * u_burst + 0.26 * u_audioBass);
+          float sharp = clamp(u_starSharpness, 0.2, 2.2);
+          float blur  = clamp(u_glowBlur, 0.3, 2.2);
+
+          // Constructive interference lift when secondary ghost rays align with the 4 primary arms
+          float alignBoost = 1.0 + 0.14 * convergence * u_secondaryRays;
+
+          float rightBlend = smoothstep(-0.08 * effSize, 0.08 * effSize, sxRaw);
+          float armX = mix(0.38, 0.68, rightBlend) * effSize;
+          float armY = 0.31 * effSize;
+
+          float sx = sxRaw / max(0.001, armX);
+          float sy = syRaw / max(0.001, armY);
+
+          float sharpT = clamp((sharp - 0.2) / 1.8, 0.0, 1.0);
+          float pGlow = mix(0.68, 0.36, sharpT);
+          float softGlow = 0.048 * blur;
+          float ax = sqrt(sx * sx + softGlow * softGlow);
+          float ay = sqrt(sy * sy + softGlow * softGlow);
+          float dStarGlow = max(0.0, pow(pow(ax, pGlow) + pow(ay, pGlow), 1.0 / pGlow)
+                                   - pow(2.0, 1.0 / pGlow) * softGlow);
+
+          float armWidth = (0.095 * blur) / (0.62 + 0.38 * sharp);
+          float diagSpike = exp(-pow(sy / (armWidth * (1.0 + 0.45 * abs(sx))), 2.0) * 1.15 - abs(sx) * (sxRaw > 0.0 ? 1.15 : 1.75));
+          float perpSpike = exp(-pow(sx / (armWidth * 1.10 * (1.0 + 0.45 * abs(sy))), 2.0) * 1.15 - abs(sy) * 1.65);
+          float crossSpikes = diagSpike * 0.72 + perpSpike * 0.62;
+
+          float wideArmWidth = armWidth * 2.4;
+          float diagHalo = exp(-pow(sy / wideArmWidth, 2.0) * 0.9 - abs(sx) * (sxRaw > 0.0 ? 0.88 : 1.25));
+          float perpHalo = exp(-pow(sx / (wideArmWidth * 1.15), 2.0) * 0.9 - abs(sy) * 1.25);
+
+          float dHalo = length(vec2(sx * 0.85, sy * 0.92));
+          float outerAura = exp(-dHalo * (1.35 / sqrt(blur))) * 0.42
+                          + (diagHalo * 0.42 + perpHalo * 0.38) * 0.75;
+          float midGlow   = exp(-dStarGlow * (2.65 / sqrt(blur))) * 0.56
+                          + crossSpikes * 0.68;
+          float innerGlow = exp(-dStarGlow * (5.6 / pow(blur, 0.32))) * 0.58
+                          + (diagSpike * 0.35 + perpSpike * 0.28) * exp(-dHalo * 1.4);
+
+          vec3 layerStarGlow =
+              fringeColor * (outerAura * 0.72)
+            + u_edgeColor * (outerAura * 0.58 + midGlow * 0.32)
+            + u_glowColor * (midGlow * 0.88 + innerGlow * 0.62)
+            + u_coreColor * (innerGlow * 0.16);
+          layerStarGlow *= starBrightness * alignBoost;
+
+          // --- Subtle Converging Secondary 4-Point Echo Rays ---
+          // Faint diffraction rays that gently separate from the 4 main arms and smoothly merge back into them
+          vec3 layerEchoRays = vec3(0.0);
+          if (u_secondaryRays > 0.001) {
+            float exRaw = dot(qStar, echoDir);
+            float eyRaw = dot(qStar, echoPerp);
+            float echoArm = 0.34 * effSize;
+            float ex = exRaw / max(0.001, echoArm);
+            float ey = eyRaw / max(0.001, echoArm);
+
+            float eWidth = (0.068 * blur) / (0.68 + 0.32 * sharp);
+            float echoSpikeA = exp(-pow(ey / (eWidth * (1.0 + 0.55 * abs(ex))), 2.0) * 1.25 - abs(ex) * 1.55);
+            float echoSpikeB = exp(-pow(ex / (eWidth * (1.0 + 0.55 * abs(ey))), 2.0) * 1.25 - abs(ey) * 1.55);
+
+            // Fade smoothly near center so they never thicken the white core, and soften as they converge
+            float radialDist = length(qStar) / max(0.001, effSize);
+            float radialMask = smoothstep(0.03, 0.15, radialDist);
+            float mergeSoften = mix(1.0, 0.28, convergence);
+
+            float echoCore = (echoSpikeA + echoSpikeB) * radialMask * mergeSoften;
+            float echoHalo = (exp(-pow(ey / (eWidth * 2.5), 2.0) - abs(ex) * 1.15)
+                            + exp(-pow(ex / (eWidth * 2.5), 2.0) - abs(ey) * 1.15)) * 0.42 * radialMask * mergeSoften;
+
+            vec3 echoCol = u_glowColor * (echoCore * 0.34)
+                         + u_edgeColor * (echoHalo * 0.30)
+                         + fringeColor * (echoHalo * 0.38);
+            layerEchoRays = echoCol * u_secondaryRays * starBrightness * (1.0 + 0.48 * u_audioBass);
+          }
+
+          // Concentrated luminous 4-point star core
+          float pCore = mix(0.62, 0.34, sharpT);
+          float softCore = 0.022 * (0.55 + 0.45 * blur);
+          float cx = sqrt(sx * sx + softCore * softCore);
+          float cy = sqrt(sy * sy + softCore * softCore);
+          float dStarCore = max(0.0, pow(pow(cx, pCore) + pow(cy, pCore), 1.0 / pCore)
+                                   - pow(2.0, 1.0 / pCore) * softCore);
+
+          float coreSpikes = exp(-pow(sy / (0.042 * blur), 2.0) - abs(sx) * (sxRaw > 0.0 ? 2.4 : 3.4)) * 0.48
+                           + exp(-pow(sx / (0.048 * blur), 2.0) - abs(sy) * 3.2) * 0.40;
+          float coreStar = exp(-dStarCore * (11.5 / pow(blur, 0.32))) * 0.92 + coreSpikes;
+          float coreNucleus = exp(-(sx * sx * 26.0 + sy * sy * 18.0) / (0.45 + 0.55 * blur)) * 1.15;
+
+          vec3 layerStarCore = (u_coreColor * (coreStar * 0.82 + coreNucleus) + u_glowColor * coreStar * 0.28)
+                             * starBrightness * (1.0 + 0.08 * convergence * u_secondaryRays);
+
+          // Optional faint particles
+          vec3 layerParticles = (u_particles > 0.001)
+            ? evalParticles(qStreak, dir, perp, wScale)
+            : vec3(0.0);
+
+          return layerWideStreak + layerNarrowStreak + layerStarGlow + layerEchoRays + layerStarCore + layerParticles;
+        }
+
+        void main() {
+          vec2 uv = gl_FragCoord.xy / u_resolution;
+          float minDim = min(u_resolution.x, u_resolution.y);
+          vec2 p = (gl_FragCoord.xy - 0.5 * u_resolution) / minDim;
+
+          // Diagonal orientation vector (default 25 degrees: bottom-left to top-right)
+          float c = cos(u_angle);
+          float s = sin(u_angle);
+          vec2 dir  = vec2(c, s);
+          vec2 perp = vec2(-s, c);
+
+          // Primary 4-point starburst axis
+          float sa = u_angle + u_starRotOffset;
+          vec2 starDir  = vec2(cos(sa), sin(sa));
+          vec2 starPerp = vec2(-starDir.y, starDir.x);
+
+          // Secondary converging 4-point echo rays axis
+          float ea = u_angle + u_starRot2Offset;
+          vec2 echoDir  = vec2(cos(ea), sin(ea));
+          vec2 echoPerp = vec2(-echoDir.y, echoDir.x);
+
+          // 4-fold alignment factor: 1.0 when echo rays perfectly align with primary 4 arms, 0.0 at 45 deg
+          float deltaAngle = u_starRot2Offset - u_starRotOffset;
+          float convergence = pow(abs(cos(2.0 * deltaAngle)), 6.0);
+
+          // Slightly right of center (works cleanly in both 16:9 desktop and 9:19.5 mobile)
+          vec2 baseStar = vec2(0.105 * (u_resolution.x / minDim), 0.042);
+          vec2 starOrigin   = baseStar + u_starOffset;
+          vec2 streakOrigin = baseStar + u_streakOffset;
+
+          // Slow organic breathing pulse (period ~7s, small amplitude)
+          float breathPhase = u_time * (TAU / max(0.5, u_pulsePeriod)) * u_pulseSpeed;
+          float breathWave  = sin(breathPhase) * 0.85 + sin(breathPhase * 2.0 + 0.6) * 0.15;
+          float breathSize   = 1.0 + 0.052 * breathWave;
+          float breathBright = 1.0 + 0.088 * breathWave;
+          float starBrightness = breathBright * (1.0 + 0.68 * u_burst + u_audioBass * 0.98);
+
+          vec3 fringeColor = computeFringeColor(u_edgeColor);
+
+          // --- Layer 1: Near-black background #000507 + darker corners vignette ---
+          vec2 vigUv = (uv - 0.5) * 2.0;
+          float cornerDist = dot(vigUv, vigUv);
+          float vignette = clamp(1.0 - 0.44 * pow(cornerDist, 0.92), 0.18, 1.0);
+          vec3 layerBg = u_bgColor * vignette;
+
+          // --- Chromatic fringe: offset R and B slightly along the diagonal ---
+          vec3 lightCol;
+          if (u_chromaticFringe > 0.001) {
+            float distFromStar = length(p - starOrigin);
+            float chromaAmt = (0.0062 + 0.0055 * clamp(distFromStar, 0.0, 1.2))
+                            * u_chromaticFringe * (1.0 + 0.42 * u_audioBass);
+            vec2 chromaShift = dir * chromaAmt;
+
+            vec3 sampleR = evalLightLayers(
+              p + chromaShift, starOrigin, streakOrigin, dir, perp,
+              starDir, starPerp, echoDir, echoPerp, convergence,
+              fringeColor, breathSize, starBrightness
+            );
+            vec3 sampleG = evalLightLayers(
+              p, starOrigin, streakOrigin, dir, perp,
+              starDir, starPerp, echoDir, echoPerp, convergence,
+              fringeColor, breathSize, starBrightness
+            );
+            vec3 sampleB = evalLightLayers(
+              p - chromaShift, starOrigin, streakOrigin, dir, perp,
+              starDir, starPerp, echoDir, echoPerp, convergence,
+              fringeColor, breathSize, starBrightness
+            );
+            lightCol = vec3(sampleR.r, sampleG.g, sampleB.b);
+          } else {
+            lightCol = evalLightLayers(
+              p, starOrigin, streakOrigin, dir, perp,
+              starDir, starPerp, echoDir, echoPerp, convergence,
+              fringeColor, breathSize, starBrightness
+            );
+          }
+
+          // Additive composition
+          vec3 col = layerBg + lightCol;
+
+          // Smooth photographic shoulder rolloff
+          col = 1.0 - exp(-col * 1.08);
+
+          // Gentle corner darkening over far extremes to keep edges velvety
+          float edgeVignette = clamp(1.0 - 0.16 * pow(cornerDist, 1.4), 0.72, 1.0);
+          col *= edgeVignette;
+
+          // Fine animated film grain + triangular-PDF dithering to eliminate banding
+          float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          float grainRaw = hash12(gl_FragCoord.xy + vec2(u_grainSeed * 197.3, u_grainSeed * 311.7)) - 0.5;
+          float grainWeight = 0.65 + 0.35 * (1.0 - clamp(luma * 1.4, 0.0, 1.0));
+          col += vec3(grainRaw * 2.0 * u_grainAmount * grainWeight);
+
+          float d1 = ign(gl_FragCoord.xy + vec2(u_grainSeed * 17.0, u_grainSeed * 31.0));
+          float d2 = ign(gl_FragCoord.xy + vec2(u_grainSeed * 53.0 + 13.7, u_grainSeed * 11.0 + 29.3));
+          float triDither = (d1 + d2 - 1.0) * (1.25 / 255.0);
+          col += vec3(triDither);
+
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+        }
+      `;
+
+      // =========================================================================
+      // Helpers
+      // =========================================================================
+      function hexToRgb01(hex) {
+        const clean = hex.replace("#", "").trim();
+        const full = clean.length === 3
+          ? clean.split("").map(ch => ch + ch).join("")
+          : clean;
+        const n = parseInt(full, 16);
+        if (Number.isNaN(n)) return [1, 1, 1];
+        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+      }
+
+      // Wallpaper Engine passes color properties as "r g b" floats in [0, 1]
+      function weColorToHex(str) {
+        if (typeof str !== "string") return null;
+        if (str.startsWith("#")) return str.toUpperCase();
+        const parts = str.trim().split(/\s+/).map(Number);
+        if (parts.length < 3 || parts.some(Number.isNaN)) return null;
+        const toHex = c => Math.max(0, Math.min(255, Math.round(c * 255)))
+          .toString(16)
+          .padStart(2, "0");
+        return `#${toHex(parts[0])}${toHex(parts[1])}${toHex(parts[2])}`.toUpperCase();
+      }
+
+      function compileShader(gl, type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          const info = gl.getShaderInfoLog(shader);
+          gl.deleteShader(shader);
+          throw new Error(`Shader compile error: ${info}`);
+        }
+        return shader;
+      }
+
+      function createRenderer(canvas, { preserveDrawingBuffer = false } = {}) {
+        const gl = canvas.getContext("webgl", {
+          alpha: false,
+          antialias: false,
+          depth: false,
+          stencil: false,
+          premultipliedAlpha: false,
+          preserveDrawingBuffer,
+          powerPreference: "high-performance",
+        });
+
+        if (!gl) {
+          throw new Error("WebGL is not available in this browser.");
+        }
+
+        const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+        const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+        const program = gl.createProgram();
+        gl.attachShader(program, vs);
+        gl.attachShader(program, fs);
+        gl.linkProgram(program);
+
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+          throw new Error(`Program link error: ${gl.getProgramInfoLog(program)}`);
+        }
+
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        gl.useProgram(program);
+
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(
+          gl.ARRAY_BUFFER,
+          new Float32Array([-1, -1, 3, -1, -1, 3]),
+          gl.STATIC_DRAW
+        );
+        const posLoc = gl.getAttribLocation(program, "a_pos");
+        gl.enableVertexAttribArray(posLoc);
+        gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+        const uniformNames = [
+          "u_resolution", "u_time", "u_grainSeed",
+          "u_bgColor", "u_coreColor", "u_glowColor", "u_edgeColor",
+          "u_angle", "u_starRotOffset", "u_starRot2Offset", "u_secondaryRays",
+          "u_starSize", "u_starSharpness", "u_glowBlur",
+          "u_streakWidth", "u_grainAmount", "u_pulseSpeed", "u_pulsePeriod",
+          "u_chromaticFringe", "u_particles",
+          "u_starOffset", "u_streakOffset", "u_burst", "u_audioBass",
+        ];
+        const u = {};
+        for (const name of uniformNames) {
+          u[name] = gl.getUniformLocation(program, name);
+        }
+
+        function render(width, height, state) {
+          gl.viewport(0, 0, width, height);
+          gl.useProgram(program);
+
+          const bg   = hexToRgb01(CONFIG.backgroundColor);
+          const core = hexToRgb01(CONFIG.coreColor);
+          const glow = hexToRgb01(CONFIG.glowColor);
+          const edge = hexToRgb01(CONFIG.edgeColor);
+
+          const minDim = Math.min(width, height);
+          const maxShiftX = CONFIG.maxMouseOffsetFraction * (width / minDim) * CONFIG.mouseInfluence;
+          const maxShiftY = CONFIG.maxMouseOffsetFraction * (height / minDim) * CONFIG.mouseInfluence;
+
+          const starOffX = state.mouseX * maxShiftX;
+          const starOffY = state.mouseY * maxShiftY;
+          const streakOffX = starOffX * CONFIG.streakParallaxRatio;
+          const streakOffY = starOffY * CONFIG.streakParallaxRatio;
+
+          gl.uniform2f(u.u_resolution, width, height);
+          gl.uniform1f(u.u_time, state.time);
+          gl.uniform1f(u.u_grainSeed, state.grainSeed);
+
+          gl.uniform3f(u.u_bgColor, bg[0], bg[1], bg[2]);
+          gl.uniform3f(u.u_coreColor, core[0], core[1], core[2]);
+          gl.uniform3f(u.u_glowColor, glow[0], glow[1], glow[2]);
+          gl.uniform3f(u.u_edgeColor, edge[0], edge[1], edge[2]);
+
+          gl.uniform1f(u.u_angle, (CONFIG.angle * Math.PI) / 180);
+          gl.uniform1f(u.u_starRotOffset, state.starRotOffset);
+          gl.uniform1f(u.u_starRot2Offset, state.starRot2Offset);
+          gl.uniform1f(u.u_secondaryRays, CONFIG.secondaryRays);
+          gl.uniform1f(u.u_starSize, CONFIG.starSize);
+          gl.uniform1f(u.u_starSharpness, CONFIG.starSharpness);
+          gl.uniform1f(u.u_glowBlur, CONFIG.glowBlur);
+          gl.uniform1f(u.u_streakWidth, CONFIG.streakWidth);
+          gl.uniform1f(u.u_grainAmount, CONFIG.grainAmount);
+          gl.uniform1f(u.u_pulseSpeed, CONFIG.pulseSpeed);
+          gl.uniform1f(u.u_pulsePeriod, CONFIG.pulsePeriodSeconds);
+          gl.uniform1f(u.u_chromaticFringe, CONFIG.chromaticFringe);
+          gl.uniform1f(u.u_particles, state.particlesMix);
+
+          gl.uniform2f(u.u_starOffset, starOffX, starOffY);
+          gl.uniform2f(u.u_streakOffset, streakOffX, streakOffY);
+          gl.uniform1f(u.u_burst, state.burst);
+          gl.uniform1f(
+            u.u_audioBass,
+            CONFIG.audioReactive ? state.audioBass * CONFIG.audioBassGain * CONFIG.audioSensitivity : 0
+          );
+
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
+
+        function dispose() {
+          gl.deleteBuffer(buf);
+          gl.deleteProgram(program);
+          const loseCtx = gl.getExtension("WEBGL_lose_context");
+          if (loseCtx) loseCtx.loseContext();
+        }
+
+        return { gl, render, dispose };
+      }
+
+      // =========================================================================
+      // Runtime State
+      // =========================================================================
+      const isWallpaperEngine =
+        typeof window.wallpaperRegisterAudioListener === "function" ||
+        typeof window.wallpaperRequestRandomFileForProperty === "function";
+
+      const canvas = document.getElementById("wallpaper");
+      const panel = document.getElementById("panel");
+      let renderer = createRenderer(canvas);
+
+      const state = {
+        time: 0,
+        grainSeed: 0.37,
+        targetMouseX: 0,
+        targetMouseY: 0,
+        mouseX: 0,
+        mouseY: 0,
+        pendulumPhase: 0.7,     // start slightly mid-swing so secondary rays are subtly visible
+        spinAngle: 0,
+        echoSpinAngle: 0.45,
+        starRotOffset: 0,
+        starRot2Offset: 0,
+        burstElapsed: Infinity,
+        burst: 0,
+        particlesMix: CONFIG.particles ? 1 : 0,
+        targetAudioBass: 0,
+        audioBass: 0,
+        audioPeakTracker: 0.12,
+        audioSlowAvg: 0,
+      };
+
+      let rafId = null;
+      let lastFrameMs = 0;
+      let lastRenderMs = 0;
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, CONFIG.maxDevicePixelRatio);
+        const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+        const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+      }
+
+      function evaluateBurstEnvelope(elapsedSec) {
+        const dur = CONFIG.burstDurationSeconds;
+        if (elapsedSec < 0 || elapsedSec >= dur) return 0;
+        const attack = Math.min(1, elapsedSec / 0.075);
+        const attackSmooth = attack * attack * (3 - 2 * attack);
+        const decayT = elapsedSec / dur;
+        const decay = Math.pow(1 - decayT, 2.4);
+        return attackSmooth * decay;
+      }
+
+      function shortestAngleDelta(from, to) {
+        const TAU = Math.PI * 2;
+        return ((to - from + Math.PI) % TAU + TAU) % TAU - Math.PI;
+      }
+
+      function tick(nowMs) {
+        if (document.hidden) {
+          rafId = null;
+          return;
+        }
+
+        if (CONFIG.fpsLimit > 0 && lastRenderMs > 0) {
+          const minInterval = 1000 / CONFIG.fpsLimit;
+          if (nowMs - lastRenderMs < minInterval - 0.5) {
+            rafId = requestAnimationFrame(tick);
+            return;
+          }
+        }
+        lastRenderMs = nowMs;
+
+        if (!lastFrameMs) lastFrameMs = nowMs;
+        const dt = Math.min((nowMs - lastFrameMs) * 0.001, 0.1);
+        lastFrameMs = nowMs;
+
+        state.time += dt;
+        state.grainSeed = (state.grainSeed + dt * 13.73) % 100.0;
+
+        // Smooth independent star rotation + converging secondary echo rays
+        const rotLerp = 1 - Math.exp(-dt * 3.6);
+        const speed = CONFIG.starRotationSpeed;
+
+        if (CONFIG.starRotationMode === "pendulum") {
+          state.pendulumPhase += dt * speed * 0.78;
+          const ampRad = (CONFIG.starPendulumAngle * Math.PI) / 180;
+          const wave = Math.sin(state.pendulumPhase);
+
+          // Primary 4 arms swing smoothly; secondary faint 4 arms swing opposite and converge perfectly at zero-crossing
+          const targetMain = wave * ampRad;
+          const echoSpread = ampRad * 1.95 + (18 * Math.PI) / 180;
+          const targetEcho = -wave * echoSpread;
+
+          state.starRotOffset += shortestAngleDelta(state.starRotOffset, targetMain) * rotLerp;
+          state.starRot2Offset += shortestAngleDelta(state.starRot2Offset, targetEcho) * rotLerp;
+          state.spinAngle = state.starRotOffset;
+          state.echoSpinAngle = state.starRot2Offset;
+        } else if (CONFIG.starRotationMode === "spin") {
+          // Primary rotates slowly clockwise, secondary counter-rotates and aligns every 90 degrees
+          state.spinAngle = (state.spinAngle + dt * speed * 0.15) % (Math.PI * 2);
+          state.echoSpinAngle = (state.echoSpinAngle - dt * speed * 0.11 + Math.PI * 2) % (Math.PI * 2);
+
+          state.starRotOffset += shortestAngleDelta(state.starRotOffset, state.spinAngle) * rotLerp;
+          state.starRot2Offset += shortestAngleDelta(state.starRot2Offset, state.echoSpinAngle) * rotLerp;
+        } else {
+          // Primary holds steady; faint secondary rays still breathe and converge gently if enabled
+          state.pendulumPhase += dt * Math.max(0.22, speed) * 0.55;
+          const targetEcho = Math.sin(state.pendulumPhase) * ((28 * Math.PI) / 180);
+
+          state.starRotOffset += shortestAngleDelta(state.starRotOffset, 0) * rotLerp;
+          state.starRot2Offset += shortestAngleDelta(state.starRot2Offset, targetEcho) * rotLerp;
+          state.spinAngle = state.starRotOffset;
+          state.echoSpinAngle = state.starRot2Offset;
+        }
+
+        // Smooth mouse parallax lerp
+        const mouseLerp = 1 - Math.exp(-dt * 4.5);
+        state.mouseX += (state.targetMouseX - state.mouseX) * mouseLerp;
+        state.mouseY += (state.targetMouseY - state.mouseY) * mouseLerp;
+
+        // Smooth particles toggle fade
+        const pTarget = CONFIG.particles ? 1 : 0;
+        state.particlesMix += (pTarget - state.particlesMix) * (1 - Math.exp(-dt * 6.0));
+
+        // Click burst progression
+        if (state.burstElapsed < CONFIG.burstDurationSeconds) {
+          state.burstElapsed += dt;
+          state.burst = evaluateBurstEnvelope(state.burstElapsed);
+        } else {
+          state.burst = 0;
+        }
+
+        // Smooth Wallpaper Engine audio bass envelope (fast punchy beat attack, silky decay)
+        const bassRate = state.targetAudioBass > state.audioBass ? 26.0 : 5.8;
+        state.audioBass += (state.targetAudioBass - state.audioBass) * (1 - Math.exp(-dt * bassRate));
+        // Subtle angular ripple on secondary echo rays driven by bass beats
+        if (CONFIG.audioReactive && state.audioBass > 0.01) {
+          const kickAngle = state.audioBass * CONFIG.audioSensitivity * 0.055;
+          state.starRot2Offset += kickAngle * dt * 2.5;
+        }
+
+        renderer.render(canvas.width, canvas.height, state);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      let wePaused = false;
+      function startLoop() {
+        if (rafId !== null || document.hidden || wePaused) return;
+        lastFrameMs = 0;
+        lastRenderMs = 0;
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function stopLoop() {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }
+
+      // =========================================================================
+      // Input & Lifecycle
+      // =========================================================================
+      window.addEventListener("resize", () => {
+        resizeCanvas();
+        if (!document.hidden) {
+          renderer.render(canvas.width, canvas.height, state);
+        }
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          stopLoop();
+        } else {
+          resizeCanvas();
+          startLoop();
+        }
+      });
+
+      canvas.addEventListener("webglcontextlost", (e) => {
+        e.preventDefault();
+        stopLoop();
+      });
+
+      canvas.addEventListener("webglcontextrestored", () => {
+        renderer = createRenderer(canvas);
+        resizeCanvas();
+        startLoop();
+      });
+
+      function updatePointerTarget(clientX, clientY) {
+        const nx = (clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+        const ny = -((clientY / Math.max(1, window.innerHeight)) * 2 - 1);
+        state.targetMouseX = Math.max(-1, Math.min(1, nx));
+        state.targetMouseY = Math.max(-1, Math.min(1, ny));
+      }
+
+      window.addEventListener("pointermove", (e) => {
+        updatePointerTarget(e.clientX, e.clientY);
+      }, { passive: true });
+
+      window.addEventListener("pointerleave", () => {
+        state.targetMouseX = 0;
+        state.targetMouseY = 0;
+      });
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        updatePointerTarget(e.clientX, e.clientY);
+        state.burstElapsed = 0;
+      });
+
+      // =========================================================================
+      // Offscreen Exact-Resolution PNG Export
+      // =========================================================================
+      async function exportWallpaperPng(width, height, btn) {
+        const labelSpan = btn.querySelector("span");
+        const originalText = labelSpan.textContent;
+        btn.disabled = true;
+        labelSpan.textContent = "Rendering...";
+
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+        let offscreenRenderer = null;
+        try {
+          const offCanvas = document.createElement("canvas");
+          offCanvas.width = width;
+          offCanvas.height = height;
+
+          offscreenRenderer = createRenderer(offCanvas, { preserveDrawingBuffer: true });
+          const exportState = {
+            ...state,
+            particlesMix: CONFIG.particles ? 1 : 0,
+          };
+          offscreenRenderer.render(width, height, exportState);
+          offscreenRenderer.gl.finish();
+
+          const blob = await new Promise((resolve, reject) => {
+            offCanvas.toBlob(b => (b ? resolve(b) : reject(new Error("PNG encoding failed"))), "image/png");
+          });
+
+          const slug = (CONFIG.activeVariant || CONFIG.activePreset || "custom")
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-");
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `wallpaper-${slug}-${width}x${height}.png`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+          labelSpan.textContent = "Saved!";
+          setTimeout(() => {
+            labelSpan.textContent = originalText;
+            btn.disabled = false;
+          }, 1100);
+        } catch (err) {
+          console.error("Export failed:", err);
+          labelSpan.textContent = "Failed";
+          setTimeout(() => {
+            labelSpan.textContent = originalText;
+            btn.disabled = false;
+          }, 1600);
+        } finally {
+          if (offscreenRenderer) offscreenRenderer.dispose();
+        }
+      }
+
+      // =========================================================================
+      // Control Panel UI
+      // =========================================================================
+      const variantListEl = document.getElementById("variantList");
+      const presetListEl = document.getElementById("presetList");
+      const rotationModeGroupEl = document.getElementById("rotationModeGroup");
+      const rotationSliderListEl = document.getElementById("rotationSliderList");
+      const sliderListEl = document.getElementById("sliderList");
+      const coreInput = document.getElementById("coreColor");
+      const glowInput = document.getElementById("glowColor");
+      const edgeInput = document.getElementById("edgeColor");
+      const coreHexEl = document.getElementById("coreColorHex");
+      const glowHexEl = document.getElementById("glowColorHex");
+      const edgeHexEl = document.getElementById("edgeColorHex");
+      const particlesToggle = document.getElementById("particlesToggle");
+
+      const variantButtons = new Map();
+      const presetButtons = new Map();
+      const sliderControls = new Map();
+
+      function syncColorInputs() {
+        coreInput.value = CONFIG.coreColor.toLowerCase();
+        glowInput.value = CONFIG.glowColor.toLowerCase();
+        edgeInput.value = CONFIG.edgeColor.toLowerCase();
+        coreHexEl.textContent = CONFIG.coreColor.toUpperCase();
+        glowHexEl.textContent = CONFIG.glowColor.toUpperCase();
+        edgeHexEl.textContent = CONFIG.edgeColor.toUpperCase();
+      }
+
+      function syncActiveVariantButtons() {
+        for (const [id, btn] of variantButtons.entries()) {
+          btn.classList.toggle("active", CONFIG.activeVariant === id);
+        }
+      }
+
+      function syncActivePresetButtons() {
+        for (const [name, btn] of presetButtons.entries()) {
+          btn.classList.toggle("active", CONFIG.activePreset === name);
+        }
+      }
+
+      function syncRotationModeButtons() {
+        rotationModeGroupEl.querySelectorAll("[data-rot-mode]").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.rotMode === CONFIG.starRotationMode);
+        });
+      }
+
+      function syncSliderControl(key) {
+        const ctrl = sliderControls.get(key);
+        if (!ctrl) return;
+        ctrl.input.value = String(CONFIG[key]);
+        ctrl.val.textContent = ctrl.spec.fmt(CONFIG[key]);
+      }
+
+      function syncAllControls() {
+        syncColorInputs();
+        syncActivePresetButtons();
+        syncActiveVariantButtons();
+        syncRotationModeButtons();
+        for (const key of sliderControls.keys()) {
+          syncSliderControl(key);
+        }
+        particlesToggle.checked = Boolean(CONFIG.particles);
+      }
+
+      function applyPreset(preset) {
+        CONFIG.coreColor = preset.core;
+        CONFIG.glowColor = preset.glow;
+        CONFIG.edgeColor = preset.edge;
+        CONFIG.activePreset = preset.name;
+        syncColorInputs();
+        syncActivePresetButtons();
+      }
+
+      function applyVariant(variant) {
+        const s = variant.settings;
+        CONFIG.activeVariant = variant.id;
+        const preset = PRESETS.find(p => p.id === s.presetId);
+        if (preset) applyPreset(preset);
+
+        CONFIG.angle = s.angle;
+        CONFIG.starRotationMode = s.starRotationMode;
+        CONFIG.starRotationSpeed = s.starRotationSpeed;
+        CONFIG.starPendulumAngle = s.starPendulumAngle;
+        CONFIG.secondaryRays = s.secondaryRays;
+        CONFIG.starSize = s.starSize;
+        CONFIG.starSharpness = s.starSharpness;
+        CONFIG.glowBlur = s.glowBlur;
+        CONFIG.streakWidth = s.streakWidth;
+        CONFIG.grainAmount = s.grainAmount;
+        CONFIG.pulseSpeed = s.pulseSpeed;
+        CONFIG.chromaticFringe = s.chromaticFringe;
+        CONFIG.particles = s.particles;
+
+        syncAllControls();
+      }
+
+      for (const variant of VARIANTS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "preset-btn";
+        btn.innerHTML = `<span class="swatch" style="background:${variant.swatch};color:${variant.edge}"></span><span>${variant.name}</span>`;
+        btn.addEventListener("click", () => applyVariant(variant));
+        variantListEl.appendChild(btn);
+        variantButtons.set(variant.id, btn);
+      }
+
+      for (const preset of PRESETS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "preset-btn";
+        btn.innerHTML = `<span class="swatch" style="background:${preset.glow};color:${preset.edge}"></span><span>${preset.name}</span>`;
+        btn.addEventListener("click", () => {
+          CONFIG.activeVariant = null;
+          applyPreset(preset);
+          syncActiveVariantButtons();
+        });
+        presetListEl.appendChild(btn);
+        presetButtons.set(preset.name, btn);
+      }
+
+      rotationModeGroupEl.querySelectorAll("[data-rot-mode]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          CONFIG.starRotationMode = btn.dataset.rotMode;
+          CONFIG.activeVariant = null;
+          syncRotationModeButtons();
+          syncActiveVariantButtons();
+        });
+      });
+
+      function bindColorPicker(input, hexEl, configKey) {
+        input.addEventListener("input", () => {
+          CONFIG[configKey] = input.value.toUpperCase();
+          hexEl.textContent = CONFIG[configKey];
+          CONFIG.activePreset = null;
+          CONFIG.activeVariant = null;
+          syncActivePresetButtons();
+          syncActiveVariantButtons();
+        });
+      }
+
+      bindColorPicker(coreInput, coreHexEl, "coreColor");
+      bindColorPicker(glowInput, glowHexEl, "glowColor");
+      bindColorPicker(edgeInput, edgeHexEl, "edgeColor");
+
+      function createSliderRow(spec, container) {
+        const row = document.createElement("div");
+        row.className = "control-row";
+
+        const head = document.createElement("div");
+        head.className = "control-head";
+
+        const label = document.createElement("label");
+        label.htmlFor = `ctrl-${spec.key}`;
+        label.textContent = spec.label;
+
+        const val = document.createElement("span");
+        val.className = "control-val";
+        val.textContent = spec.fmt(CONFIG[spec.key]);
+
+        head.append(label, val);
+
+        const input = document.createElement("input");
+        input.type = "range";
+        input.id = `ctrl-${spec.key}`;
+        input.min = String(spec.min);
+        input.max = String(spec.max);
+        input.step = String(spec.step);
+        input.value = String(CONFIG[spec.key]);
+
+        input.addEventListener("input", () => {
+          const parsed = parseFloat(input.value);
+          CONFIG[spec.key] = parsed;
+          val.textContent = spec.fmt(parsed);
+          CONFIG.activeVariant = null;
+          syncActiveVariantButtons();
+        });
+
+        row.append(head, input);
+        container.appendChild(row);
+        sliderControls.set(spec.key, { input, val, spec });
+      }
+
+      for (const spec of ROTATION_SLIDER_SPECS) {
+        createSliderRow(spec, rotationSliderListEl);
+      }
+      for (const spec of SLIDER_SPECS) {
+        createSliderRow(spec, sliderListEl);
+      }
+
+      particlesToggle.checked = Boolean(CONFIG.particles);
+      particlesToggle.addEventListener("change", () => {
+        CONFIG.particles = particlesToggle.checked;
+        CONFIG.activeVariant = null;
+        syncActiveVariantButtons();
+      });
+
+      document.querySelectorAll("[data-export]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const [w, h] = btn.dataset.export.split("x").map(Number);
+          exportWallpaperPng(w, h, btn);
+        });
+      });
+
+      syncAllControls();
+
+      // Panel visibility: hidden immediately inside Wallpaper Engine;
+      // in plain browsers auto-hides after 3 seconds and toggles with H key.
+      let autoHideTimer = null;
+
+      function cancelAutoHide() {
+        if (autoHideTimer !== null) {
+          clearTimeout(autoHideTimer);
+          autoHideTimer = null;
+        }
+      }
+
+      function scheduleAutoHide() {
+        cancelAutoHide();
+        autoHideTimer = setTimeout(() => {
+          panel.classList.add("hidden");
+          autoHideTimer = null;
+        }, CONFIG.panelAutoHideMs);
+      }
+
+      panel.addEventListener("pointerenter", cancelAutoHide);
+      panel.addEventListener("pointerdown", cancelAutoHide);
+
+      window.addEventListener("keydown", (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.key === "h" || e.key === "H") {
+          cancelAutoHide();
+          panel.classList.toggle("hidden");
+        }
+      });
+
+      // =========================================================================
+      // Wallpaper Engine API (User Properties, General FPS & Audio Listener)
+      // =========================================================================
+      const WE_SLIDER_MAP = {
+        angle: "angle",
+        starrotationspeed: "starRotationSpeed",
+        starpendulumangle: "starPendulumAngle",
+        secondaryrays: "secondaryRays",
+        starsize: "starSize",
+        starsharpness: "starSharpness",
+        glowblur: "glowBlur",
+        streakwidth: "streakWidth",
+        grainamount: "grainAmount",
+        pulsespeed: "pulseSpeed",
+        mouseinfluence: "mouseInfluence",
+        chromaticfringe: "chromaticFringe",
+      };
+
+      let weVariantMode = "abyss_classic";
+      let wePresetMode = "abyss_blue";
+      const weCustomColors = {
+        coreColor: CONFIG.coreColor,
+        glowColor: CONFIG.glowColor,
+        edgeColor: CONFIG.edgeColor,
+      };
+
+      window.wallpaperPropertyListener = {
+        applyUserProperties(props) {
+          if (!props) return;
+
+          if (props.stylevariant && props.stylevariant.value) {
+            weVariantMode = props.stylevariant.value;
+            if (weVariantMode !== "custom") {
+              const foundVar = VARIANTS.find(v => v.id === weVariantMode);
+              if (foundVar) applyVariant(foundVar);
+            }
+          }
+
+          if (props.corecolor && props.corecolor.value) {
+            const hex = weColorToHex(props.corecolor.value);
+            if (hex) weCustomColors.coreColor = hex;
+          }
+          if (props.glowcolor && props.glowcolor.value) {
+            const hex = weColorToHex(props.glowcolor.value);
+            if (hex) weCustomColors.glowColor = hex;
+          }
+          if (props.edgecolor && props.edgecolor.value) {
+            const hex = weColorToHex(props.edgecolor.value);
+            if (hex) weCustomColors.edgeColor = hex;
+          }
+
+          if (weVariantMode === "custom") {
+            if (props.preset && props.preset.value) {
+              wePresetMode = props.preset.value;
+            }
+            if (wePresetMode === "custom") {
+              CONFIG.coreColor = weCustomColors.coreColor;
+              CONFIG.glowColor = weCustomColors.glowColor;
+              CONFIG.edgeColor = weCustomColors.edgeColor;
+              CONFIG.activePreset = null;
+              syncColorInputs();
+              syncActivePresetButtons();
+            } else if (props.preset && props.preset.value) {
+              const found = PRESETS.find(p => p.id === wePresetMode || p.name === wePresetMode);
+              if (found) applyPreset(found);
+            }
+
+            if (props.starrotationmode && props.starrotationmode.value) {
+              const mode = props.starrotationmode.value;
+              if (mode === "off" || mode === "pendulum" || mode === "spin") {
+                CONFIG.starRotationMode = mode;
+                syncRotationModeButtons();
+              }
+            }
+
+            for (const [weKey, cfgKey] of Object.entries(WE_SLIDER_MAP)) {
+              if (props[weKey] && props[weKey].value !== undefined) {
+                const num = Number(props[weKey].value);
+                if (Number.isFinite(num)) {
+                  CONFIG[cfgKey] = num;
+                  syncSliderControl(cfgKey);
+                }
+              }
+            }
+
+            if (props.particles && props.particles.value !== undefined) {
+              CONFIG.particles = Boolean(props.particles.value);
+              particlesToggle.checked = CONFIG.particles;
+            }
+          }
+
+          if (props.audioreactive && props.audioreactive.value !== undefined) {
+            CONFIG.audioReactive = Boolean(props.audioreactive.value);
+          }
+
+          if (props.audiosensitivity && props.audiosensitivity.value !== undefined) {
+            const sens = Number(props.audiosensitivity.value);
+            if (Number.isFinite(sens)) {
+              CONFIG.audioSensitivity = sens;
+              syncSliderControl("audioSensitivity");
+            }
+          }
+        },
+
+        applyGeneralProperties(props) {
+          if (props && typeof props.fps === "number" && props.fps > 0) {
+            CONFIG.fpsLimit = props.fps;
+          }
+        },
+        setPaused(isPaused) {
+          wePaused = Boolean(isPaused);
+          if (wePaused) stopLoop();
+          else startLoop();
+        },
+      };
+
+      if (typeof window.wallpaperRegisterAudioListener === "function") {
+        try {
+          window.wallpaperRegisterAudioListener((audioArray) => {
+            if (!audioArray || audioArray.length < 16) return;
+            // Adaptive AGC + beat transient detector on sub-bass/kick bins (0..7 L, 64..71 R)
+            let bassSum = 0;
+            let bassPeak = 0;
+            const half = Math.floor(audioArray.length / 2);
+            const bassBins = Math.min(8, half);
+            for (let i = 0; i < bassBins; i++) {
+              const l = Number.isFinite(audioArray[i]) ? Math.min(2.0, Math.max(0, audioArray[i])) : 0;
+              const r = Number.isFinite(audioArray[half + i]) ? Math.min(2.0, Math.max(0, audioArray[half + i])) : 0;
+              const hi = l > r ? l : r;
+              bassSum += (l + r) * 0.5;
+              if (hi > bassPeak) bassPeak = hi;
+            }
+            const rawBass = (bassSum / Math.max(1, bassBins)) * 0.5 + bassPeak * 0.5;
+
+            if (rawBass < 0.004) {
+              state.targetAudioBass = 0;
+              state.audioSlowAvg *= 0.92;
+              state.audioPeakTracker = Math.max(0.09, state.audioPeakTracker * 0.995);
+              return;
+            }
+
+            // Auto-normalize to current track loudness so quiet and loud music both feel vivid
+            state.audioPeakTracker = Math.max(rawBass, state.audioPeakTracker * 0.992, 0.09);
+            const norm = Math.min(1.35, rawBass / state.audioPeakTracker);
+
+            // Extract rhythmic punch above moving average so kicks visibly pop like click bursts
+            state.audioSlowAvg = state.audioSlowAvg * 0.86 + norm * 0.14;
+            const punch = Math.max(0, (norm - state.audioSlowAvg * 0.68) * 2.15);
+
+            state.targetAudioBass = Math.min(1.3, norm * 0.58 + punch * 0.88);
+          });
+        } catch (err) {
+          console.warn("Wallpaper Engine audio listener setup failed:", err);
+        }
+      }
+
+      // =========================================================================
+      // Boot
+      // =========================================================================
+      resizeCanvas();
+      startLoop();
+      if (isWallpaperEngine) {
+        panel.classList.add("hidden");
+      } else {
+        scheduleAutoHide();
+      }
+    })();
+  </script>
+</body>
+</html>

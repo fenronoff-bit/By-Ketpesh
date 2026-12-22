@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eclipse Halo — Stellar Collection</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; background: #000407;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      color: #e6f2f7; user-select: none; -webkit-user-select: none;
+    }
+    #wallpaper { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    #panel {
+      position: fixed; top: 14px; right: 14px; width: 300px; max-height: calc(100vh - 28px);
+      overflow-y: auto; padding: 12px 13px; border-radius: 14px;
+      background: rgba(3, 8, 13, 0.76); backdrop-filter: blur(20px) saturate(135%);
+      -webkit-backdrop-filter: blur(20px) saturate(135%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      font-size: 11.5px; line-height: 1.28; z-index: 10; opacity: 1;
+      transform: translateY(0) scale(1);
+      transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.35s linear;
+      scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+    }
+    #panel.hidden { opacity: 0; transform: translateY(-8px) scale(0.98); visibility: hidden; pointer-events: none; }
+    .panel-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 9px; padding-bottom: 7px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .panel-title { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(236, 248, 255, 0.92); }
+    .panel-hint { font-size: 10px; color: rgba(200, 224, 236, 0.55); background: rgba(255, 255, 255, 0.06); padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.07); }
+    .section { margin-bottom: 9px; }
+    .section:last-child { margin-bottom: 0; }
+    .section-label { font-size: 9.5px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: rgba(185, 214, 230, 0.5); margin-bottom: 5px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+    .preset-btn {
+      display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.04);
+      color: rgba(235, 246, 252, 0.88); font: inherit; font-size: 10.5px; font-weight: 500; cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .preset-btn:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.18); }
+    .preset-btn.active { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.36); color: #fff; }
+    .swatch { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 8px currentColor; }
+    .colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .color-item { display: flex; flex-direction: column; gap: 3px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 7px; padding: 5px 6px; }
+    .color-item label { font-size: 9.5px; color: rgba(205, 226, 238, 0.72); }
+    .color-input-wrap { display: flex; align-items: center; gap: 5px; }
+    .color-item input[type="color"] { -webkit-appearance: none; appearance: none; width: 17px; height: 17px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 4px; background: transparent; cursor: pointer; padding: 0; overflow: hidden; }
+    .color-item input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    .color-item input[type="color"]::-webkit-color-swatch { border: none; border-radius: 3px; }
+    .color-hex { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 9.5px; color: rgba(230, 242, 248, 0.78); }
+    .control-row { margin-bottom: 6px; }
+    .control-row:last-child { margin-bottom: 0; }
+    .control-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; }
+    .control-head label { color: rgba(220, 237, 247, 0.82); font-size: 10.5px; }
+    .control-val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; font-variant-numeric: tabular-nums; color: rgba(185, 222, 242, 0.72); }
+    input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.13); outline: none; cursor: pointer; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #eaf8ff; border: 2px solid rgba(6, 16, 24, 0.9); box-shadow: 0 0 8px rgba(47, 230, 255, 0.45); }
+    .exports { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .export-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      padding: 6px 4px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.045); color: rgba(235, 246, 252, 0.9); font: inherit; font-size: 10.5px; font-weight: 500; cursor: pointer;
+    }
+    .export-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.11); border-color: rgba(255, 255, 255, 0.22); }
+    .export-btn:disabled { opacity: 0.55; cursor: wait; }
+    .export-dim { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 9.5px; color: rgba(180, 215, 235, 0.65); }
+  </style>
+</head>
+<body>
+  <canvas id="wallpaper"></canvas>
+
+  <aside id="panel" aria-label="Eclipse Halo controls">
+    <div class="panel-header">
+      <span class="panel-title">Eclipse Halo</span>
+      <span class="panel-hint">H to toggle</span>
+    </div>
+    <div class="section">
+      <div class="section-label">Presets</div>
+      <div class="grid-2" id="presetList"></div>
+    </div>
+    <div class="section">
+      <div class="section-label">Palette</div>
+      <div class="colors">
+        <div class="color-item"><label for="coreColor">Core</label><div class="color-input-wrap"><input id="coreColor" type="color" /><span class="color-hex" id="coreColorHex"></span></div></div>
+        <div class="color-item"><label for="glowColor">Corona</label><div class="color-input-wrap"><input id="glowColor" type="color" /><span class="color-hex" id="glowColorHex"></span></div></div>
+        <div class="color-item"><label for="edgeColor">Rim</label><div class="color-input-wrap"><input id="edgeColor" type="color" /><span class="color-hex" id="edgeColorHex"></span></div></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-label">Shader</div>
+      <div id="sliderList"></div>
+    </div>
+    <div class="section">
+      <div class="section-label">Download PNG</div>
+      <div class="exports">
+        <button class="export-btn" data-export="3840x2160"><span>4K UHD</span><span class="export-dim">3840×2160</span></button>
+        <button class="export-btn" data-export="2560x1440"><span>QHD</span><span class="export-dim">2560×1440</span></button>
+        <button class="export-btn" data-export="1290x2796"><span>Mobile</span><span class="export-dim">1290×2796</span></button>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const CONFIG = {
+        backgroundColor: "#000407",
+        coreColor: "#FFF9F0",
+        glowColor: "#FFAC54",
+        edgeColor: "#C82818",
+        activePreset: "Solar Gold",
+
+        ringRadius: 0.255,
+        coronaIntensity: 1.0,
+        flareAngle: 34,          // degrees for diamond-ring flare position on rim
+        flareOrbitSpeed: 0.22,   // gentle pendulum drift of the diamond flare
+        plasmaSpeed: 1.0,
+        starDust: 0.55,
+        chromaticFringe: 1.0,
+        grainAmount: 0.025,
+        mouseInfluence: 1.0,
+        audioReactive: true,
+        audioSensitivity: 1.0,
+
+        maxDevicePixelRatio: 1.5,
+        panelAutoHideMs: 3000,
+        burstDurationSeconds: 0.95,
+        fpsLimit: 0,
+      };
+
+      const PRESETS = [
+        { id: "solar_gold",    name: "Solar Gold",    core: "#FFF9F0", glow: "#FFAC54", edge: "#C82818" },
+        { id: "lunar_cyan",    name: "Lunar Cyan",    core: "#F4FFFF", glow: "#3FE2FF", edge: "#004CFF" },
+        { id: "violet_corona", name: "Violet Corona", core: "#FAF2FF", glow: "#B884FF", edge: "#4A18E8" },
+        { id: "blood_eclipse", name: "Blood Eclipse", core: "#FFF2F0", glow: "#FF564A", edge: "#8F0A1A" },
+        { id: "emerald_ring",  name: "Emerald Ring",  core: "#F2FFF9", glow: "#38F2B0", edge: "#006E5B" },
+        { id: "obsidian_mono", name: "Obsidian Mono", core: "#FFFFFF", glow: "#CFDCE6", edge: "#475866" },
+      ];
+
+      const SLIDER_SPECS = [
+        { key: "ringRadius",       label: "Eclipse Size",      min: 0.16, max: 0.36,  step: 0.005, fmt: v => v.toFixed(3) },
+        { key: "coronaIntensity",  label: "Corona Glow",       min: 0.4,  max: 1.8,   step: 0.02,  fmt: v => v.toFixed(2) },
+        { key: "flareAngle",       label: "Diamond Angle",     min: -180, max: 180,   step: 1,     fmt: v => `${Math.round(v)}°` },
+        { key: "flareOrbitSpeed",  label: "Flare Drift",       min: 0.0,  max: 1.5,   step: 0.02,  fmt: v => `${v.toFixed(2)}×` },
+        { key: "plasmaSpeed",      label: "Corona Flow",       min: 0.0,  max: 2.5,   step: 0.05,  fmt: v => `${v.toFixed(2)}×` },
+        { key: "starDust",         label: "Distant Stars",     min: 0.0,  max: 1.2,   step: 0.05,  fmt: v => `${Math.round(v * 100)}%` },
+        { key: "chromaticFringe",  label: "Chromatic Fringe",  min: 0.0,  max: 2.2,   step: 0.05,  fmt: v => v.toFixed(2) },
+        { key: "grainAmount",      label: "Film Grain",        min: 0.0,  max: 0.08,  step: 0.001, fmt: v => v.toFixed(3) },
+        { key: "mouseInfluence",   label: "Mouse Parallax",    min: 0.0,  max: 2.0,   step: 0.05,  fmt: v => `${Math.round(v * 100)}%` },
+        { key: "audioSensitivity", label: "Audio Sensitivity", min: 0.0,  max: 3.0,   step: 0.05,  fmt: v => `${Math.round(v * 100)}%` },
+      ];
+
+      const VERT_SRC = `
+        attribute vec2 a_pos;
+        void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }
+      `;
+
+      const FRAG_SRC = `
+        precision highp float;
+
+        uniform vec2  u_resolution;
+        uniform float u_time;
+        uniform float u_grainSeed;
+        uniform vec3  u_bgColor;
+        uniform vec3  u_coreColor;
+        uniform vec3  u_glowColor;
+        uniform vec3  u_edgeColor;
+
+        uniform float u_ringRadius;
+        uniform float u_coronaIntensity;
+        uniform float u_flareAngle;
+        uniform float u_plasmaSpeed;
+        uniform float u_starDust;
+        uniform float u_chromaticFringe;
+        uniform float u_grainAmount;
+
+        uniform vec2  u_centerOffset;
+        uniform float u_burst;
+        uniform float u_burstWave;
+        uniform float u_audioBass;
+
+        const float TAU = 6.28318530718;
+
+        float hash12(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+
+        vec2 hash22(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.xx + p3.yz) * p3.zy);
+        }
+
+        float ign(vec2 xy) {
+          return fract(52.9829189 * fract(dot(xy, vec2(0.06711056, 0.00583715))));
+        }
+
+        float vnoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          float a = hash12(i);
+          float b = hash12(i + vec2(1.0, 0.0));
+          float c = hash12(i + vec2(0.0, 1.0));
+          float d = hash12(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+        }
+
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+          for (int i = 0; i < 4; i++) {
+            v += a * vnoise(p);
+            p = rot * p * 2.03 + vec2(13.1, 7.7);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        vec3 evalStarfield(vec2 p, vec2 parallax) {
+          if (u_starDust < 0.005) return vec3(0.0);
+          vec2 sp = p + parallax * 0.35;
+          vec3 acc = vec3(0.0);
+          for (int l = 0; l < 2; l++) {
+            float fl = float(l);
+            float scale = mix(15.0, 28.0, fl);
+            vec2 g = sp * scale;
+            vec2 cell = floor(g);
+            vec2 f = fract(g);
+            vec2 rnd = hash22(cell + fl * 91.7);
+            if (rnd.x > 0.86) {
+              vec2 c = 0.2 + 0.6 * rnd;
+              float d = length(f - c);
+              float sz = mix(0.032, 0.062, fract(rnd.y * 19.3));
+              float dotVal = exp(-(d * d) / (sz * sz));
+              float tw = 0.55 + 0.45 * sin(u_time * (1.2 + rnd.x * 2.1) + rnd.y * TAU);
+              vec3 starTint = mix(u_coreColor, u_glowColor, fract(rnd.x * 7.1) * 0.45);
+              acc += starTint * dotVal * tw * mix(0.28, 0.14, fl);
+            }
+          }
+          return acc * u_starDust;
+        }
+
+        vec3 evalEclipse(vec2 p, vec2 center, float breath, float audioLift) {
+          vec2 q = p - center;
+          float r = length(q);
+          float ang = atan(q.y, q.x);
+
+          float R = u_ringRadius * (1.0 + 0.015 * breath + 0.025 * audioLift);
+
+          // Polar plasma wisps flowing smoothly outward from the corona rim
+          float tFlow = u_time * 0.24 * u_plasmaSpeed;
+          vec2 dirUnit = q / max(r, 0.0001);
+          float n1 = fbm(dirUnit * 3.1 + vec2(tFlow * 0.45, -tFlow * 0.32));
+          float n2 = fbm(dirUnit * 6.2 - vec2(tFlow * 0.65, tFlow * 0.41) + n1 * 1.4);
+          float wisps = mix(n1, n2, 0.48);
+
+          // Directional asymmetry: corona is richer near the diamond-ring flare angle
+          vec2 flareDir = vec2(cos(u_flareAngle), sin(u_flareAngle));
+          vec2 flarePerp = vec2(-flareDir.y, flareDir.x);
+          float alignFlare = clamp(0.5 + 0.5 * dot(dirUnit, flareDir), 0.0001, 1.0);
+          float crescent = pow(alignFlare, 1.35);
+
+          // Distance outside the obsidian eclipse disc
+          float dr = r - R;
+          float outside = smoothstep(-0.008, 0.006, dr);
+          float absDr = abs(dr);
+
+          // Razor-soft glowing chromosphere ring hugging the dark silhouette
+          float thinRim = exp(-pow(absDr / (0.011 + 0.005 * crescent), 2.0))
+                        * (0.48 + 0.95 * crescent) * (0.85 + 0.35 * wisps);
+
+          // Broad atmospheric corona streaming outward with silky plasma filaments
+          float outerDist = max(0.0, dr);
+          float coronaReach = (0.14 + 0.12 * wisps + 0.10 * crescent) * (1.0 + 0.22 * u_burst + 0.38 * audioLift);
+          float coronaBroad = exp(-outerDist / max(0.02, coronaReach)) * outside;
+          float coronaRays  = exp(-outerDist / max(0.02, coronaReach * 1.65))
+                            * pow(wisps, 1.55) * outside * (0.55 + 0.75 * crescent);
+
+          // Subtle click shockwave ring expanding outward
+          float waveRing = 0.0;
+          if (u_burst > 0.001) {
+            float waveR = R + u_burstWave * 0.38;
+            waveRing = exp(-pow((r - waveR) / 0.022, 2.0)) * u_burst * 0.65;
+          }
+
+          // Diamond-ring 4-point starburst sitting right on the rim
+          vec2 flarePos = center + flareDir * (R + 0.004);
+          vec2 fq = p - flarePos;
+          // Align star arms tilted along tangent/radial of rim
+          float fx = dot(fq, flareDir);
+          float fy = dot(fq, flarePerp);
+
+          float fScale = (1.0 + 0.05 * breath + 0.30 * u_burst + 0.32 * audioLift);
+          float sx = fx / (0.28 * fScale);
+          float sy = fy / (0.42 * fScale);
+
+          float soft = 0.042;
+          float ax = sqrt(sx * sx + soft * soft);
+          float ay = sqrt(sy * sy + soft * soft);
+          float dStar = max(0.0, pow(pow(ax, 0.46) + pow(ay, 0.46), 1.0 / 0.46) - pow(2.0, 1.0 / 0.46) * soft);
+
+          float flareSpikeT = exp(-pow(fx / (0.018 * fScale), 2.0) - abs(fy) * (3.2 / fScale)) * 0.85;
+          float flareSpikeR = exp(-pow(fy / (0.022 * fScale), 2.0) - abs(fx) * (4.6 / fScale)) * 0.65;
+          float flareGlow   = exp(-dStar * 2.8) * 0.85 + flareSpikeT + flareSpikeR;
+          float flareCore   = exp(-dStar * 9.5) * 1.35 + exp(-(fx * fx + fy * fy) / (0.0014 * fScale * fScale)) * 1.1;
+
+          // Subtle long anamorphic diagonal veil passing tangent to the diamond ring
+          float streak = exp(-pow(fx / 0.085, 2.0)) * exp(-abs(fy) * 1.35) * 0.22 * (1.0 + 0.45 * audioLift);
+
+          // Combine light layers additively
+          float energy = u_coronaIntensity * (1.0 + 0.06 * breath + 0.45 * u_burst + 0.88 * audioLift);
+
+          vec3 colCorona =
+              u_edgeColor * (coronaBroad * 0.68 + coronaRays * 0.72 + streak * 0.55)
+            + u_glowColor * (coronaBroad * 0.42 + coronaRays * 0.68 + thinRim * 0.95 + waveRing * 0.7 + streak * 0.6)
+            + u_coreColor * (thinRim * 0.75 + waveRing * 0.35);
+
+          vec3 colFlare =
+              u_edgeColor * (flareGlow * 0.32)
+            + u_glowColor * (flareGlow * 0.92)
+            + u_coreColor * (flareCore * 1.15);
+
+          // Hard-soft obsidian moon mask occludes background corona cleanly while letting the diamond core bloom slightly over the rim
+          float moonOcclusion = smoothstep(R - 0.004, R + 0.005, r);
+          // Tiny faint earthshine rim reflection inside the shadow disc
+          float innerGlow = exp(-max(0.0, R - r) * 32.0) * (1.0 - moonOcclusion) * crescent * 0.14;
+
+          float flareOverRim = mix(0.16 * exp(-dot(fq, fq) * 28.0), 1.0, moonOcclusion);
+          vec3 total = colCorona * energy * moonOcclusion
+                     + u_edgeColor * innerGlow * energy
+                     + colFlare * energy * flareOverRim;
+
+          return total;
+        }
+
+        void main() {
+          vec2 uv = gl_FragCoord.xy / u_resolution;
+          float minDim = min(u_resolution.x, u_resolution.y);
+          vec2 p = (gl_FragCoord.xy - 0.5 * u_resolution) / minDim;
+
+          vec2 baseCenter = vec2(0.06 * (u_resolution.x / minDim), 0.015);
+          vec2 center = baseCenter + u_centerOffset;
+
+          float breath = sin(u_time * (TAU / 7.5));
+          float audioLift = u_audioBass;
+
+          // Deep background with corner vignette
+          vec2 vigUv = (uv - 0.5) * 2.0;
+          float cornerDist = dot(vigUv, vigUv);
+          float vignette = clamp(1.0 - 0.46 * pow(cornerDist, 0.92), 0.16, 1.0);
+          vec3 col = u_bgColor * vignette;
+
+          // Subtle distant starfield occluded by the dark eclipse body
+          float rFromMoon = length(p - center);
+          float moonMask = smoothstep(u_ringRadius * 0.97, u_ringRadius * 1.02, rFromMoon);
+          col += evalStarfield(p, u_centerOffset) * moonMask;
+
+          // Chromatic radial dispersion
+          if (u_chromaticFringe > 0.001) {
+            vec2 radialDir = normalize(p - center + vec2(1e-4));
+            float chromaAmt = (0.0038 + 0.0035 * audioLift) * u_chromaticFringe;
+            vec3 cR = evalEclipse(p + radialDir * chromaAmt, center, breath, audioLift);
+            vec3 cG = evalEclipse(p, center, breath, audioLift);
+            vec3 cB = evalEclipse(p - radialDir * chromaAmt, center, breath, audioLift);
+            col += vec3(cR.r, cG.g, cB.b);
+          } else {
+            col += evalEclipse(p, center, breath, audioLift);
+          }
+
+          // Smooth photographic shoulder rolloff
+          col = 1.0 - exp(-col * 1.06);
+          col *= clamp(1.0 - 0.14 * pow(cornerDist, 1.45), 0.74, 1.0);
+
+          // Film grain + triangular IGN dithering
+          float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          float grainRaw = hash12(gl_FragCoord.xy + vec2(u_grainSeed * 197.3, u_grainSeed * 311.7)) - 0.5;
+          col += vec3(grainRaw * 2.0 * u_grainAmount * (0.65 + 0.35 * (1.0 - clamp(luma * 1.4, 0.0, 1.0))));
+
+          float d1 = ign(gl_FragCoord.xy + vec2(u_grainSeed * 17.0, u_grainSeed * 31.0));
+          float d2 = ign(gl_FragCoord.xy + vec2(u_grainSeed * 53.0 + 13.7, u_grainSeed * 11.0 + 29.3));
+          col += vec3((d1 + d2 - 1.0) * (1.25 / 255.0));
+
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+        }
+      `;
+
+      function hexToRgb01(hex) {
+        const clean = hex.replace("#", "").trim();
+        const full = clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean;
+        const n = parseInt(full, 16);
+        if (Number.isNaN(n)) return [1, 1, 1];
+        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+      }
+
+      function weColorToHex(str) {
+        if (typeof str !== "string") return null;
+        if (str.startsWith("#")) return str.toUpperCase();
+        const parts = str.trim().split(/\s+/).map(Number);
+        if (parts.length < 3 || parts.some(Number.isNaN)) return null;
+        const h = c => Math.max(0, Math.min(255, Math.round(c * 255))).toString(16).padStart(2, "0");
+        return `#${h(parts[0])}${h(parts[1])}${h(parts[2])}`.toUpperCase();
+      }
+
+      function compileShader(gl, type, source) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, source);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+        return s;
+      }
+
+      function createRenderer(canvas, { preserveDrawingBuffer = false } = {}) {
+        const gl = canvas.getContext("webgl", {
+          alpha: false, antialias: false, depth: false, stencil: false,
+          premultipliedAlpha: false, preserveDrawingBuffer, powerPreference: "high-performance",
+        });
+        if (!gl) throw new Error("WebGL unavailable");
+
+        const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+        const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+        gl.deleteShader(vs); gl.deleteShader(fs);
+        gl.useProgram(prog);
+
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(prog, "a_pos");
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+        const names = [
+          "u_resolution", "u_time", "u_grainSeed", "u_bgColor", "u_coreColor", "u_glowColor", "u_edgeColor",
+          "u_ringRadius", "u_coronaIntensity", "u_flareAngle", "u_plasmaSpeed", "u_starDust",
+          "u_chromaticFringe", "u_grainAmount", "u_centerOffset", "u_burst", "u_burstWave", "u_audioBass",
+        ];
+        const u = {};
+        for (const n of names) u[n] = gl.getUniformLocation(prog, n);
+
+        function render(w, h, st) {
+          gl.viewport(0, 0, w, h);
+          gl.useProgram(prog);
+          const bg = hexToRgb01(CONFIG.backgroundColor);
+          const core = hexToRgb01(CONFIG.coreColor);
+          const glow = hexToRgb01(CONFIG.glowColor);
+          const edge = hexToRgb01(CONFIG.edgeColor);
+          const minDim = Math.min(w, h);
+          const offX = st.mouseX * 0.036 * (w / minDim) * CONFIG.mouseInfluence;
+          const offY = st.mouseY * 0.036 * (h / minDim) * CONFIG.mouseInfluence;
+
+          gl.uniform2f(u.u_resolution, w, h);
+          gl.uniform1f(u.u_time, st.time);
+          gl.uniform1f(u.u_grainSeed, st.grainSeed);
+          gl.uniform3f(u.u_bgColor, bg[0], bg[1], bg[2]);
+          gl.uniform3f(u.u_coreColor, core[0], core[1], core[2]);
+          gl.uniform3f(u.u_glowColor, glow[0], glow[1], glow[2]);
+          gl.uniform3f(u.u_edgeColor, edge[0], edge[1], edge[2]);
+
+          gl.uniform1f(u.u_ringRadius, CONFIG.ringRadius);
+          gl.uniform1f(u.u_coronaIntensity, CONFIG.coronaIntensity);
+          gl.uniform1f(u.u_flareAngle, (CONFIG.flareAngle * Math.PI) / 180 + st.flareDrift);
+          gl.uniform1f(u.u_plasmaSpeed, CONFIG.plasmaSpeed);
+          gl.uniform1f(u.u_starDust, CONFIG.starDust);
+          gl.uniform1f(u.u_chromaticFringe, CONFIG.chromaticFringe);
+          gl.uniform1f(u.u_grainAmount, CONFIG.grainAmount);
+
+          gl.uniform2f(u.u_centerOffset, offX, offY);
+          gl.uniform1f(u.u_burst, st.burst);
+          gl.uniform1f(u.u_burstWave, st.burstWave);
+          gl.uniform1f(u.u_audioBass, CONFIG.audioReactive ? st.audioBass * CONFIG.audioSensitivity : 0);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
+
+        function dispose() {
+          gl.deleteBuffer(buf); gl.deleteProgram(prog);
+          const ext = gl.getExtension("WEBGL_lose_context");
+          if (ext) ext.loseContext();
+        }
+        return { gl, render, dispose };
+      }
+
+      const isWE = typeof window.wallpaperRegisterAudioListener === "function" ||
+                   typeof window.wallpaperRequestRandomFileForProperty === "function";
+      const canvas = document.getElementById("wallpaper");
+      const panel = document.getElementById("panel");
+      let renderer = createRenderer(canvas);
+
+      const state = {
+        time: 0, grainSeed: 0.21,
+        targetMouseX: 0, targetMouseY: 0, mouseX: 0, mouseY: 0,
+        flarePhase: 0, flareDrift: 0,
+        burstElapsed: Infinity, burst: 0, burstWave: 0,
+        targetAudioBass: 0, audioBass: 0, audioPeakTracker: 0.12, audioSlowAvg: 0,
+      };
+
+      let rafId = null, lastFrameMs = 0, lastRenderMs = 0;
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, CONFIG.maxDevicePixelRatio);
+        const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+        const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      }
+
+      function tick(nowMs) {
+        if (document.hidden) { rafId = null; return; }
+        if (CONFIG.fpsLimit > 0 && lastRenderMs > 0 && nowMs - lastRenderMs < 1000 / CONFIG.fpsLimit - 0.5) {
+          rafId = requestAnimationFrame(tick); return;
+        }
+        lastRenderMs = nowMs;
+        if (!lastFrameMs) lastFrameMs = nowMs;
+        const dt = Math.min((nowMs - lastFrameMs) * 0.001, 0.1);
+        lastFrameMs = nowMs;
+
+        state.time += dt;
+        state.grainSeed = (state.grainSeed + dt * 13.73) % 100.0;
+
+        state.flarePhase += dt * CONFIG.flareOrbitSpeed * 0.65;
+        state.flareDrift = Math.sin(state.flarePhase) * 0.26;
+
+        const mLerp = 1 - Math.exp(-dt * 4.5);
+        state.mouseX += (state.targetMouseX - state.mouseX) * mLerp;
+        state.mouseY += (state.targetMouseY - state.mouseY) * mLerp;
+
+        if (state.burstElapsed < CONFIG.burstDurationSeconds) {
+          state.burstElapsed += dt;
+          const t = state.burstElapsed / CONFIG.burstDurationSeconds;
+          const atk = Math.min(1, state.burstElapsed / 0.08);
+          state.burst = (atk * atk * (3 - 2 * atk)) * Math.pow(Math.max(0, 1 - t), 2.2);
+          state.burstWave = 1 - Math.pow(1 - Math.min(1, t), 2.0);
+        } else {
+          state.burst = 0; state.burstWave = 0;
+        }
+
+        const bassRate = state.targetAudioBass > state.audioBass ? 24.0 : 5.6;
+        state.audioBass += (state.targetAudioBass - state.audioBass) * (1 - Math.exp(-dt * bassRate));
+
+        renderer.render(canvas.width, canvas.height, state);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      let wePaused = false;
+      function startLoop() { if (rafId === null && !document.hidden && !wePaused) { lastFrameMs = 0; lastRenderMs = 0; rafId = requestAnimationFrame(tick); } }
+      function stopLoop() { if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
+
+      window.addEventListener("resize", () => { resizeCanvas(); if (!document.hidden) renderer.render(canvas.width, canvas.height, state); });
+      document.addEventListener("visibilitychange", () => document.hidden ? stopLoop() : (resizeCanvas(), startLoop()));
+      canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); stopLoop(); });
+      canvas.addEventListener("webglcontextrestored", () => { renderer = createRenderer(canvas); resizeCanvas(); startLoop(); });
+
+      function updatePointer(x, y) {
+        state.targetMouseX = Math.max(-1, Math.min(1, (x / Math.max(1, window.innerWidth)) * 2 - 1));
+        state.targetMouseY = Math.max(-1, Math.min(1, -((y / Math.max(1, window.innerHeight)) * 2 - 1)));
+      }
+      window.addEventListener("pointermove", e => updatePointer(e.clientX, e.clientY), { passive: true });
+      window.addEventListener("pointerleave", () => { state.targetMouseX = 0; state.targetMouseY = 0; });
+      canvas.addEventListener("pointerdown", e => { if (e.button === 0) { updatePointer(e.clientX, e.clientY); state.burstElapsed = 0; } });
+
+      async function exportPng(w, h, btn) {
+        const span = btn.querySelector("span"), orig = span.textContent;
+        btn.disabled = true; span.textContent = "Rendering...";
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        let off = null;
+        try {
+          const c = document.createElement("canvas"); c.width = w; c.height = h;
+          off = createRenderer(c, { preserveDrawingBuffer: true });
+          off.render(w, h, state); off.gl.finish();
+          const blob = await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("PNG fail")), "image/png"));
+          const slug = (CONFIG.activePreset || "custom").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a"); a.href = url; a.download = `eclipse-halo-${slug}-${w}x${h}.png`;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          span.textContent = "Saved!";
+          setTimeout(() => { span.textContent = orig; btn.disabled = false; }, 1100);
+        } catch (err) {
+          console.error(err); span.textContent = "Failed";
+          setTimeout(() => { span.textContent = orig; btn.disabled = false; }, 1500);
+        } finally { if (off) off.dispose(); }
+      }
+
+      const presetListEl = document.getElementById("presetList");
+      const sliderListEl = document.getElementById("sliderList");
+      const coreInput = document.getElementById("coreColor"), glowInput = document.getElementById("glowColor"), edgeInput = document.getElementById("edgeColor");
+      const coreHex = document.getElementById("coreColorHex"), glowHex = document.getElementById("glowColorHex"), edgeHex = document.getElementById("edgeColorHex");
+      const presetBtns = new Map(), sliderCtrls = new Map();
+
+      function syncColors() {
+        coreInput.value = CONFIG.coreColor.toLowerCase(); glowInput.value = CONFIG.glowColor.toLowerCase(); edgeInput.value = CONFIG.edgeColor.toLowerCase();
+        coreHex.textContent = CONFIG.coreColor.toUpperCase(); glowHex.textContent = CONFIG.glowColor.toUpperCase(); edgeHex.textContent = CONFIG.edgeColor.toUpperCase();
+      }
+      function syncPresets() { for (const [name, b] of presetBtns.entries()) b.classList.toggle("active", CONFIG.activePreset === name); }
+      function applyPreset(p) { CONFIG.coreColor = p.core; CONFIG.glowColor = p.glow; CONFIG.edgeColor = p.edge; CONFIG.activePreset = p.name; syncColors(); syncPresets(); }
+
+      for (const p of PRESETS) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "preset-btn";
+        b.innerHTML = `<span class="swatch" style="background:${p.glow};color:${p.edge}"></span><span>${p.name}</span>`;
+        b.addEventListener("click", () => applyPreset(p));
+        presetListEl.appendChild(b); presetBtns.set(p.name, b);
+      }
+
+      [[coreInput, coreHex, "coreColor"], [glowInput, glowHex, "glowColor"], [edgeInput, edgeHex, "edgeColor"]].forEach(([inp, hx, key]) => {
+        inp.addEventListener("input", () => { CONFIG[key] = inp.value.toUpperCase(); hx.textContent = CONFIG[key]; CONFIG.activePreset = null; syncPresets(); });
+      });
+
+      for (const spec of SLIDER_SPECS) {
+        const row = document.createElement("div"); row.className = "control-row";
+        const head = document.createElement("div"); head.className = "control-head";
+        const lbl = document.createElement("label"); lbl.htmlFor = `ctrl-${spec.key}`; lbl.textContent = spec.label;
+        const val = document.createElement("span"); val.className = "control-val"; val.textContent = spec.fmt(CONFIG[spec.key]);
+        head.append(lbl, val);
+        const inp = document.createElement("input"); inp.type = "range"; inp.id = `ctrl-${spec.key}`;
+        inp.min = String(spec.min); inp.max = String(spec.max); inp.step = String(spec.step); inp.value = String(CONFIG[spec.key]);
+        inp.addEventListener("input", () => { const n = parseFloat(inp.value); CONFIG[spec.key] = n; val.textContent = spec.fmt(n); });
+        row.append(head, inp); sliderListEl.appendChild(row);
+        sliderCtrls.set(spec.key, { inp, val, spec });
+      }
+
+      document.querySelectorAll("[data-export]").forEach(btn => {
+        btn.addEventListener("click", () => { const [w, h] = btn.dataset.export.split("x").map(Number); exportPng(w, h, btn); });
+      });
+      syncColors(); syncPresets();
+
+      let autoHide = null;
+      const cancelHide = () => { if (autoHide) { clearTimeout(autoHide); autoHide = null; } };
+      panel.addEventListener("pointerenter", cancelHide);
+      panel.addEventListener("pointerdown", cancelHide);
+      window.addEventListener("keydown", e => { if (!e.metaKey && !e.ctrlKey && !e.altKey && (e.key === "h" || e.key === "H")) { cancelHide(); panel.classList.toggle("hidden"); } });
+
+      let wePreset = "solar_gold";
+      const weCustom = { coreColor: CONFIG.coreColor, glowColor: CONFIG.glowColor, edgeColor: CONFIG.edgeColor };
+      const WE_MAP = {
+        ringradius: "ringRadius", coronaintensity: "coronaIntensity", flareangle: "flareAngle",
+        flareorbitspeed: "flareOrbitSpeed", plasmaspeed: "plasmaSpeed", stardust: "starDust",
+        chromaticfringe: "chromaticFringe", grainamount: "grainAmount", mouseinfluence: "mouseInfluence",
+        audiosensitivity: "audioSensitivity",
+      };
+
+      window.wallpaperPropertyListener = {
+        applyUserProperties(props) {
+          if (!props) return;
+          if (props.corecolor?.value) { const h = weColorToHex(props.corecolor.value); if (h) weCustom.coreColor = h; }
+          if (props.glowcolor?.value) { const h = weColorToHex(props.glowcolor.value); if (h) weCustom.glowColor = h; }
+          if (props.edgecolor?.value) { const h = weColorToHex(props.edgecolor.value); if (h) weCustom.edgeColor = h; }
+          if (props.preset?.value) wePreset = props.preset.value;
+          if (wePreset === "custom") {
+            CONFIG.coreColor = weCustom.coreColor; CONFIG.glowColor = weCustom.glowColor; CONFIG.edgeColor = weCustom.edgeColor;
+            CONFIG.activePreset = null; syncColors(); syncPresets();
+          } else if (props.preset?.value) {
+            const f = PRESETS.find(p => p.id === wePreset || p.name === wePreset);
+            if (f) applyPreset(f);
+          }
+          for (const [wk, ck] of Object.entries(WE_MAP)) {
+            if (props[wk]?.value !== undefined) {
+              const n = Number(props[wk].value);
+              if (Number.isFinite(n)) { CONFIG[ck] = n; const c = sliderCtrls.get(ck); if (c) { c.inp.value = String(n); c.val.textContent = c.spec.fmt(n); } }
+            }
+          }
+          if (props.audioreactive?.value !== undefined) CONFIG.audioReactive = Boolean(props.audioreactive.value);
+        },
+        applyGeneralProperties(props) { if (props && typeof props.fps === "number" && props.fps > 0) CONFIG.fpsLimit = props.fps; },
+        setPaused(isPaused) { wePaused = Boolean(isPaused); if (wePaused) stopLoop(); else startLoop(); },
+      };
+
+      if (typeof window.wallpaperRegisterAudioListener === "function") {
+        try {
+          window.wallpaperRegisterAudioListener(arr => {
+            if (!arr || arr.length < 16) return;
+            let sum = 0, peak = 0;
+            const half = Math.floor(arr.length / 2), bins = Math.min(8, half);
+            for (let i = 0; i < bins; i++) {
+              const l = Number.isFinite(arr[i]) ? Math.min(2, Math.max(0, arr[i])) : 0;
+              const r = Number.isFinite(arr[half + i]) ? Math.min(2, Math.max(0, arr[half + i])) : 0;
+              sum += (l + r) * 0.5;
+              const hi = l > r ? l : r; if (hi > peak) peak = hi;
+            }
+            const raw = (sum / bins) * 0.5 + peak * 0.5;
+            if (raw < 0.004) { state.targetAudioBass = 0; state.audioSlowAvg *= 0.92; state.audioPeakTracker = Math.max(0.09, state.audioPeakTracker * 0.995); return; }
+            state.audioPeakTracker = Math.max(raw, state.audioPeakTracker * 0.992, 0.09);
+            const norm = Math.min(1.35, raw / state.audioPeakTracker);
+            state.audioSlowAvg = state.audioSlowAvg * 0.86 + norm * 0.14;
+            const punch = Math.max(0, (norm - state.audioSlowAvg * 0.68) * 2.15);
+            state.targetAudioBass = Math.min(1.3, norm * 0.58 + punch * 0.88);
+          });
+        } catch (err) { console.warn(err); }
+      }
+
+      resizeCanvas(); startLoop();
+      if (isWE) panel.classList.add("hidden");
+      else autoHide = setTimeout(() => { panel.classList.add("hidden"); autoHide = null; }, CONFIG.panelAutoHideMs);
+    })();
+  </script>
+</body>
+</html>

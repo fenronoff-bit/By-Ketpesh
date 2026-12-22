@@ -1,0 +1,1920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASCII Black Hole — Ketpesh</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      cursor: grab;
+    }
+    body.dragging {
+      cursor: grabbing;
+    }
+    #c {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      background: #000000;
+    }
+    #hud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 10;
+      display: none;
+      min-width: 262px;
+      max-height: calc(100vh - 28px);
+      overflow-y: auto;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(10, 8, 6, 0.90);
+      border: 1px solid rgba(255, 175, 80, 0.28);
+      color: #f6e7d4;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      pointer-events: auto;
+      cursor: default;
+    }
+    #hud.visible {
+      display: block;
+    }
+    #hud .stats {
+      color: #ffc266;
+      font-weight: 700;
+      margin-bottom: 4px;
+      border-bottom: 1px solid rgba(255, 175, 80, 0.2);
+      padding-bottom: 5px;
+    }
+    #hud .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    #hud input[type="range"] {
+      width: 112px;
+      accent-color: #ff9a2e;
+      cursor: pointer;
+    }
+    #hud select {
+      width: 112px;
+      background: rgba(24, 18, 12, 0.95);
+      color: #f6e7d4;
+      border: 1px solid rgba(255, 175, 80, 0.32);
+      border-radius: 4px;
+      padding: 2px 4px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    #hud .hint {
+      margin-top: 7px;
+      font-size: 10px;
+      color: rgba(246, 231, 212, 0.62);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="hud">
+    <div class="stats" id="hudStats">FPS: -- | Work: -- ms</div>
+    <div class="row"><label>speed <span id="vSpeed">1.00</span></label><input id="sSpeed" type="range" min="0" max="3" step="0.05" value="1" /></div>
+    <div class="row"><label>brightness <span id="vBright">1.00</span></label><input id="sBright" type="range" min="0.2" max="2" step="0.05" value="1" /></div>
+    <div class="row"><label>glow <span id="vGlow">1.00</span></label><input id="sGlow" type="range" min="0" max="2" step="0.05" value="1" /></div>
+    <div class="row"><label>density <span id="vDensity">1.45</span></label><input id="sDensity" type="range" min="0.5" max="2" step="0.05" value="1.45" /></div>
+    <div class="row"><label>zoom <span id="vZoom">1.15</span></label><input id="sZoom" type="range" min="0.4" max="2.4" step="0.05" value="1.15" /></div>
+    <div class="row"><label>posX <span id="vBhX">0.00</span></label><input id="sBhX" type="range" min="-0.45" max="0.45" step="0.01" value="0" /></div>
+    <div class="row"><label>posY <span id="vBhY">0.00</span></label><input id="sBhY" type="range" min="-0.45" max="0.45" step="0.01" value="0" /></div>
+    <div class="row"><label>clock <input id="sClock" type="checkbox" checked /></label><input id="sClockOp" type="range" min="0.1" max="1" step="0.05" value="0.85" /></div>
+    <div class="row"><label>style</label><select id="sClockStyle"><option value="ascii">ASCII Accretion</option><option value="minimal">Clean Minimal</option><option value="hud">Orbital HUD</option><option value="stacked">Stacked Vertical</option></select></div>
+    <div class="row"><label>font</label><select id="sClockFont"><option value="mono">Monospace</option><option value="sans">Modern Sans</option><option value="serif">Classic Serif</option><option value="tech">Geometric Tech</option><option value="retro">Retro Courier</option></select></div>
+    <div class="row"><label>digit gap <span id="vDigitGap">0.14</span></label><input id="sDigitGap" type="range" min="-0.08" max="0.60" step="0.01" value="0.14" /></div>
+    <div class="row"><label>letter gap <span id="vLetterGap">0.24</span></label><input id="sLetterGap" type="range" min="-0.04" max="0.80" step="0.01" value="0.24" /></div>
+    <div class="row"><label>clockX <span id="vClockX">0.00</span></label><input id="sClockX" type="range" min="-0.48" max="0.48" step="0.01" value="0" /></div>
+    <div class="row"><label>clockY <span id="vClockY">-0.39</span></label><input id="sClockY" type="range" min="-0.46" max="0.46" step="0.01" value="-0.39" /></div>
+    <div class="hint">L-Drag: 3D | R-Drag/Shift: move BH | Drag clock / Alt: move clock | Wheel: zoom | C: clock | F: HUD</div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const PI = Math.PI;
+      const TAU = PI * 2;
+      const INV_TAU = 1 / TAU;
+
+      // 14 density tiers x 4 equal-weight sibling characters (static spatial hash prevents banding & strobing)
+      const TIERS = [
+        "    ",
+        ".,'`",
+        ":;~-",
+        "+=^~",
+        "i1l!",
+        "tfr/",
+        "cvxz",
+        "LCJu",
+        "noea",
+        "0OGQ",
+        "8B%&",
+        "8B$#",
+        "@#MW",
+        "@#$B"
+      ];
+      const TIER_COUNT = TIERS.length;
+      const CHAR_LIST = [];
+      const CHAR_INDEX = Object.create(null);
+      const TIER_MAP = new Uint8Array(TIER_COUNT * 4);
+      for (let t = 0; t < TIER_COUNT; t++) {
+        const s = TIERS[t];
+        for (let v = 0; v < 4; v++) {
+          const ch = s[v];
+          if (CHAR_INDEX[ch] === undefined) {
+            CHAR_INDEX[ch] = CHAR_LIST.length;
+            CHAR_LIST.push(ch);
+          }
+          TIER_MAP[t * 4 + v] = CHAR_INDEX[ch];
+        }
+      }
+      const CHARS = CHAR_LIST.join("");
+
+      // Register "ketpesh" glyphs inside the shared glyph atlas for seamless plasma-row assembly
+      const SECRET_WORD = "ketpesh";
+      const WORD_LEN = SECRET_WORD.length;
+      const WORD_GLYPHS = new Uint8Array(WORD_LEN);
+      for (let i = 0; i < WORD_LEN; i++) {
+        const ch = SECRET_WORD[i];
+        if (CHAR_INDEX[ch] === undefined) {
+          CHAR_INDEX[ch] = CHAR_LIST.length;
+          CHAR_LIST.push(ch);
+        }
+        WORD_GLYPHS[i] = CHAR_INDEX[ch];
+      }
+      const ALL_CHARS = CHAR_LIST.join("");
+
+      // Schwarzschild relativistic geometry in units where critical shadow radius b_crit = 1.0
+      const RS = 2.0 / (3.0 * Math.sqrt(3.0)); // ~0.38490018
+      const INV_RS = 1.0 / RS;
+      const R_ISCO = 3.0 * RS;                 // ~1.15470054
+      const R_IN = 0.78;                       // Smooth plunging-region plasma down toward photon sphere
+      const R_OUT = 5.30;
+      const R_SPAN = R_OUT - R_IN;
+      const INV_R_SPAN = 1.0 / R_SPAN;
+
+      // Geodesic LUT bounds: starts at b = 0.02 so front disk crossing inside b < 1.0 is ray-traced smoothly
+      const B_MIN = 0.02;
+      const B_MAX = 5.65;
+      const B_MAX2 = B_MAX * B_MAX;
+      const B_INNER_STEPS = 96;
+      const B_STEPS = 320;
+      const PSI_STEPS = 512;
+      const PSI_MAX = PI * 2.15;
+      const PSI_SCALE = (PSI_STEPS - 1) / PSI_MAX;
+
+      const geodesicLUT = new Float32Array(B_STEPS * PSI_STEPS);
+      const bSamples = new Float32Array(B_STEPS);
+      const B_FAST_SIZE = 1024;
+      const bFastIdx = new Float32Array(B_FAST_SIZE);
+      const B_FAST_SCALE = (B_FAST_SIZE - 1) / (B_MAX - B_MIN);
+
+      // Fast math LUTs
+      const SIN_SIZE = 2048;
+      const SIN_MASK = SIN_SIZE - 1;
+      const SIN_SCALE = SIN_SIZE * INV_TAU;
+      const sinLUT = new Float32Array(SIN_SIZE);
+      for (let i = 0; i < SIN_SIZE; i++) {
+        sinLUT[i] = Math.sin((i / SIN_SIZE) * TAU);
+      }
+
+      const brightCurveLUT = new Float32Array(256);
+      for (let i = 0; i < 256; i++) {
+        const x = i / 255;
+        brightCurveLUT[i] = Math.min(1.0, Math.pow(x, 0.72) * 1.04);
+      }
+
+      // Precomputed radial, relativistic shift, shoulder, and photon-ring LUTs (zero Math.pow/log/exp in frame loop)
+      const R_LUT_SIZE = 512;
+      const R_LUT_SCALE = (R_LUT_SIZE - 1) / R_SPAN;
+      const radialBaseLUT = new Float32Array(R_LUT_SIZE);
+      const omegaLUT = new Float32Array(R_LUT_SIZE);
+      const logRLUT = new Float32Array(R_LUT_SIZE);
+      const tEmitLUT = new Float32Array(R_LUT_SIZE);
+      const grNumLUT = new Float32Array(R_LUT_SIZE);
+      const vOrbLUT = new Float32Array(R_LUT_SIZE);
+
+      const G_MIN = 0.48;
+      const G_MAX = 1.52;
+      const G_LUT_SIZE = 256;
+      const G_LUT_SCALE = (G_LUT_SIZE - 1) / (G_MAX - G_MIN);
+      const gPowIntLUT = new Float32Array(G_LUT_SIZE);
+      const gPowTempLUT = new Float32Array(G_LUT_SIZE);
+
+      const SHOULDER_SIZE = 512;
+      const SHOULDER_MAX = 5.0;
+      const SHOULDER_SCALE = (SHOULDER_SIZE - 1) / SHOULDER_MAX;
+      const shoulderLUT = new Float32Array(SHOULDER_SIZE);
+
+      const RING_EXP_SIZE = 128;
+      const RING_EXP_MAX = 4.0;
+      const RING_EXP_SCALE = (RING_EXP_SIZE - 1) / RING_EXP_MAX;
+      const ringExpLUT = new Float32Array(RING_EXP_SIZE);
+
+      function initPhysicsLUTs() {
+        for (let i = 0; i < R_LUT_SIZE; i++) {
+          const r = R_IN + (i / (R_LUT_SIZE - 1)) * R_SPAN;
+          const innerFade = smoothstep(R_IN, 1.30, r);
+          const outerFade = 1.0 - smoothstep(2.75, R_OUT, r);
+          const rIscoClamped = r > R_ISCO ? r : R_ISCO;
+          radialBaseLUT[i] = innerFade * outerFade * Math.pow(R_ISCO / rIscoClamped, 0.72);
+          const ratio = R_ISCO / r;
+          omegaLUT[i] = 1.15 * ratio * Math.sqrt(ratio);
+          logRLUT[i] = Math.log(r);
+          tEmitLUT[i] = Math.pow(R_ISCO / rIscoClamped, 0.44);
+          const rSafe = r > 1.8 * RS ? r : 1.8 * RS;
+          grNumLUT[i] = Math.sqrt(Math.max(0.08, 1.0 - (1.5 * RS) / rSafe));
+          vOrbLUT[i] = Math.sqrt(RS / (2.0 * r * r * r));
+        }
+
+        for (let i = 0; i < G_LUT_SIZE; i++) {
+          const g = G_MIN + (i / (G_LUT_SIZE - 1)) * (G_MAX - G_MIN);
+          gPowIntLUT[i] = Math.pow(g, 2.65);
+          gPowTempLUT[i] = Math.pow(g, 0.85);
+        }
+
+        for (let i = 0; i < SHOULDER_SIZE; i++) {
+          const x = (i / (SHOULDER_SIZE - 1)) * SHOULDER_MAX;
+          shoulderLUT[i] = 1.0 - Math.exp(-x);
+        }
+
+        for (let i = 0; i < RING_EXP_SIZE; i++) {
+          const t = (i / (RING_EXP_SIZE - 1)) * RING_EXP_MAX;
+          ringExpLUT[i] = Math.exp(-t);
+        }
+      }
+
+      function fastSin(x) {
+        return sinLUT[((x * SIN_SCALE) | 0) & SIN_MASK];
+      }
+
+      function fastAtan2(y, x) {
+        const ay = y < 0 ? -y : y;
+        const ax = x < 0 ? -x : x;
+        const mn = ax < ay ? ax : ay;
+        const mx = ax > ay ? ax : ay;
+        if (mx === 0.0) return 0.0;
+        const a = mn / mx;
+        const s = a * a;
+        let r = ((-0.0464964749 * s + 0.15931422) * s - 0.327622764) * s * a + a;
+        if (ay > ax) r = 1.57079632679 - r;
+        if (x < 0) r = 3.14159265359 - r;
+        return y < 0 ? -r : r;
+      }
+
+      function smoothstep(edge0, edge1, x) {
+        const t = (x - edge0) / (edge1 - edge0);
+        if (t <= 0.0) return 0.0;
+        if (t >= 1.0) return 1.0;
+        return t * t * (3.0 - 2.0 * t);
+      }
+
+      // Build exact Schwarzschild null-geodesic LUT via RK4: d^2u/dpsi^2 + u = 1.5 * R_s * u^2
+      function buildGeodesicLUT() {
+        const rs15 = 1.5 * RS;
+
+        for (let bi = 0; bi < B_STEPS; bi++) {
+          let b;
+          if (bi <= B_INNER_STEPS) {
+            const s = bi / B_INNER_STEPS;
+            b = 1.0 - (1.0 - B_MIN) * Math.pow(1.0 - s, 1.45);
+          } else {
+            const s = (bi - B_INNER_STEPS) / (B_STEPS - 1 - B_INNER_STEPS);
+            b = 1.0 + (B_MAX - 1.0) * Math.pow(s, 1.85);
+          }
+          bSamples[bi] = b;
+
+          const dPsi = b < 0.35 ? 0.0022 : 0.0065;
+          const halfD = 0.5 * dPsi;
+          const sixthD = dPsi / 6.0;
+          const rowOffset = bi * PSI_STEPS;
+
+          let u = 0.0;
+          let du = 1.0 / b;
+          let psi = 0.0;
+          let nextIdx = 0;
+
+          while (psi <= PSI_MAX + dPsi && nextIdx < PSI_STEPS) {
+            const targetPsi = nextIdx / PSI_SCALE;
+            if (psi >= targetPsi) {
+              const r = u > 0.04 ? 1.0 / u : 0.0;
+              geodesicLUT[rowOffset + nextIdx] = r > RS * 1.01 ? r : 0.0;
+              nextIdx++;
+              continue;
+            }
+
+            const k1u = du;
+            const k1v = rs15 * u * u - u;
+
+            const u2 = u + halfD * k1u;
+            const v2 = du + halfD * k1v;
+            const k2u = v2;
+            const k2v = rs15 * u2 * u2 - u2;
+
+            const u3 = u + halfD * k2u;
+            const v3 = du + halfD * k2v;
+            const k3u = v3;
+            const k3v = rs15 * u3 * u3 - u3;
+
+            const u4 = u + dPsi * k3u;
+            const v4 = du + dPsi * k3v;
+            const k4u = v4;
+            const k4v = rs15 * u4 * u4 - u4;
+
+            u += sixthD * (k1u + 2 * k2u + 2 * k3u + k4u);
+            du += sixthD * (k1v + 2 * k2v + 2 * k3v + k4v);
+            psi += dPsi;
+
+            if (u >= INV_RS || u < -0.01) {
+              while (nextIdx < PSI_STEPS) {
+                geodesicLUT[rowOffset + nextIdx++] = 0.0;
+              }
+              break;
+            }
+          }
+        }
+
+        // Dense O(1) inverse mapping b -> LUT row float index
+        let bi = 0;
+        for (let i = 0; i < B_FAST_SIZE; i++) {
+          const b = B_MIN + i / B_FAST_SCALE;
+          while (bi < B_STEPS - 2 && bSamples[bi + 1] < b) bi++;
+          const denom = bSamples[bi + 1] - bSamples[bi];
+          const frac = denom > 1e-7 ? (b - bSamples[bi]) / denom : 0.0;
+          bFastIdx[i] = bi + (frac < 0 ? 0 : frac > 1 ? 1 : frac);
+        }
+      }
+
+      function sampleGeodesicR(b, psi) {
+        if (b < B_MIN || b >= B_MAX || psi <= 0.0 || psi >= PSI_MAX) return 0.0;
+        const fastPos = (b - B_MIN) * B_FAST_SCALE;
+        const fi = fastPos | 0;
+        const ff = fastPos - fi;
+        const bFloat =
+          fi < B_FAST_SIZE - 1
+            ? bFastIdx[fi] * (1.0 - ff) + bFastIdx[fi + 1] * ff
+            : bFastIdx[B_FAST_SIZE - 1];
+
+        const bi = bFloat | 0;
+        const bf = bFloat - bi;
+        const pFloat = psi * PSI_SCALE;
+        const pi = pFloat | 0;
+        const pf = pFloat - pi;
+
+        const bi1 = bi < B_STEPS - 1 ? bi + 1 : bi;
+        const pi1 = pi < PSI_STEPS - 1 ? pi + 1 : pi;
+
+        const row0 = bi * PSI_STEPS;
+        const row1 = bi1 * PSI_STEPS;
+
+        const r00 = geodesicLUT[row0 + pi];
+        const r10 = geodesicLUT[row0 + pi1];
+        const r01 = geodesicLUT[row1 + pi];
+        const r11 = geodesicLUT[row1 + pi1];
+
+        if (r00 === 0.0 || r10 === 0.0 || r01 === 0.0 || r11 === 0.0) {
+          let sum = 0.0;
+          let cnt = 0;
+          if (r00 > 0.0) { sum += r00; cnt++; }
+          if (r10 > 0.0) { sum += r10; cnt++; }
+          if (r01 > 0.0) { sum += r01; cnt++; }
+          if (r11 > 0.0) { sum += r11; cnt++; }
+          return cnt > 0 ? sum / cnt : 0.0;
+        }
+        const top = r00 + (r10 - r00) * pf;
+        const bot = r01 + (r11 - r01) * pf;
+        return top + (bot - top) * bf;
+      }
+
+      const DEFAULT_CLOCK_X = 0.0;
+      const DEFAULT_CLOCK_Y = -0.39;
+
+      // Wallpaper Engine user settings
+      const config = {
+        speed: 1.0,
+        brightness: 1.0,
+        glow: 1.0,
+        density: 1.45,
+        zoom: 1.15,
+        bhX: 0.0,
+        bhY: 0.0,
+        showClock: true,
+        clockStyle: "ascii",
+        clockFont: "mono",
+        digitSpacing: 0.14,
+        letterSpacing: 0.24,
+        clockX: DEFAULT_CLOCK_X,
+        clockY: DEFAULT_CLOCK_Y,
+        clockOpacity: 0.85
+      };
+
+      // Interactive 3D camera + screen-space black hole & clock position state
+      const DEFAULT_PITCH = 0.23; // ~13.2 deg above equatorial disk
+      const DEFAULT_ROLL = 0.295; // ~17 deg tilt down to the right
+      const DEFAULT_YAW = 0.0;
+      const DEFAULT_ZOOM = 1.15;
+
+      const cam = {
+        pitch: DEFAULT_PITCH,
+        roll: DEFAULT_ROLL,
+        yaw: DEFAULT_YAW,
+        vPitch: 0,
+        vRoll: 0,
+        vYaw: 0,
+        zoom: DEFAULT_ZOOM,
+        targetZoom: DEFAULT_ZOOM,
+        posX: 0.0,
+        posY: 0.0,
+        targetPosX: 0.0,
+        targetPosY: 0.0,
+        resetting: false,
+        dragging: false,
+        panning: false,
+        draggingClock: false,
+        activePointers: new Map(),
+        pinchDist: 0,
+        pinchMidX: 0,
+        pinchMidY: 0,
+        lastX: 0,
+        lastY: 0
+      };
+
+      // Canvases & buffers
+      const canvas = document.getElementById("c");
+      const ctx = canvas.getContext("2d", { alpha: false });
+
+      const shapeCanvas = document.createElement("canvas");
+      const shapeCtx = shapeCanvas.getContext("2d", { alpha: false });
+      let shapeImgData = null;
+      let buf32 = new Uint32Array(0);
+
+      const bloom4 = document.createElement("canvas");
+      const bloom4Ctx = bloom4.getContext("2d", { alpha: false });
+      const bloom8 = document.createElement("canvas");
+      const bloom8Ctx = bloom8.getContext("2d", { alpha: false });
+      const bloom16 = document.createElement("canvas");
+      const bloom16Ctx = bloom16.getContext("2d", { alpha: false });
+
+      const wmTopCanvas = document.createElement("canvas");
+      const wmTopCtx = wmTopCanvas.getContext("2d", { alpha: true });
+      const wmBotCanvas = document.createElement("canvas");
+      const wmBotCtx = wmBotCanvas.getContext("2d", { alpha: true });
+
+      // Offscreen 1Hz customizable ASCII clock widget (0.01 ms per-frame composite cost)
+      const clockCanvas = document.createElement("canvas");
+      const clockCtx = clockCanvas.getContext("2d", { alpha: true });
+      let lastClockSecond = -1;
+      let forceClockRedraw = true;
+      let clockDrawX = 0;
+      let clockDrawY = 0;
+      let clockHitPad = 14;
+      const CLOCK_DAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+      const CLOCK_MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+      const CLOCK_FONTS = {
+        mono: 'Consolas, "Cascadia Mono", "Courier New", monospace',
+        sans: '"Segoe UI", system-ui, -apple-system, Arial, sans-serif',
+        serif: 'Georgia, Cambria, "Times New Roman", serif',
+        tech: 'Bahnschrift, "Trebuchet MS", "Segoe UI", sans-serif',
+        retro: '"Courier New", "Lucida Console", monospace'
+      };
+
+      // Resolution-independent surface & L1 glyph mask state
+      const MAX_SURF_PIXELS = 4200000;
+      let CW = 6;
+      let CH = 10;
+      let cols = 160;
+      let rows = 72;
+      let renderW = 960;
+      let renderH = 720;
+      let surfW = 1280;
+      let surfH = 720;
+      let physW = 1280;
+      let physH = 720;
+      let lastPhysW = 0;
+      let lastPhysH = 0;
+      let isOneToOne = true;
+      let rHoleBase = 115;
+      let glyphAlpha = new Uint8Array(0);
+      let glyphStride = 60;
+
+      // Dirty-rectangle bounds on shapeCanvas to minimize clear & putImageData bandwidth
+      let prevMinX = 0;
+      let prevMinY = 0;
+      let prevMaxX = 0;
+      let prevMaxY = 0;
+
+      let wmTopX = 0;
+      let wmTopY = 0;
+      let wmBotX = 0;
+      let wmBotY = 0;
+
+      let cellOffX = new Float32Array(0);
+      let cellOffY = new Float32Array(0);
+      let cellSeed = new Uint16Array(0);
+      let cellVariant = new Uint8Array(0);
+
+      const bbR = new Uint8Array(256);
+      const bbG = new Uint8Array(256);
+      const bbB = new Uint8Array(256);
+
+      // Continuous 256-entry relativistic blackbody palette (deep crimson -> burnt orange -> amber -> gold -> cream white)
+      function buildBlackbodyPalette() {
+        const bright = config.brightness;
+        for (let i = 0; i < 256; i++) {
+          const t = i / 255;
+          let r, g, b;
+          if (t < 0.18) {
+            const k = t / 0.18;
+            r = 20 + k * 145;
+            g = 3 + k * 24;
+            b = 1 + k * 6;
+          } else if (t < 0.45) {
+            const k = (t - 0.18) / 0.27;
+            r = 165 + k * 80;
+            g = 27 + k * 78;
+            b = 7 + k * 17;
+          } else if (t < 0.76) {
+            const k = (t - 0.45) / 0.31;
+            r = 245 + k * 10;
+            g = 105 + k * 96;
+            b = 24 + k * 78;
+          } else {
+            const k = (t - 0.76) / 0.24;
+            r = 255;
+            g = 201 + k * 52;
+            b = 102 + k * 148;
+          }
+          const mul = Math.min(1.4, 0.55 + 0.45 * bright);
+          bbR[i] = Math.min(255, Math.round(r * mul));
+          bbG[i] = Math.min(255, Math.round(g * mul));
+          bbB[i] = Math.min(255, Math.round(b * mul));
+        }
+      }
+
+      // 2x supersampled glyph rasterization eliminates small-font OS hinting glitches
+      function buildGlyphAlpha() {
+        glyphStride = CW * CH;
+        glyphAlpha = new Uint8Array(ALL_CHARS.length * glyphStride);
+
+        const cw2 = CW * 2;
+        const ch2 = CH * 2;
+        const gCanvas = document.createElement("canvas");
+        gCanvas.width = cw2;
+        gCanvas.height = ch2;
+        const gCtx = gCanvas.getContext("2d", { alpha: false, willReadFrequently: true });
+
+        const fontPx2 = Math.max(14, Math.round(CH * 1.84));
+        gCtx.font = `600 ${fontPx2}px Consolas, "Courier New", monospace`;
+        gCtx.textAlign = "center";
+        gCtx.textBaseline = "middle";
+
+        const halfW = cw2 * 0.5;
+        const halfH = ch2 * 0.52;
+
+        for (let ci = 0; ci < ALL_CHARS.length; ci++) {
+          gCtx.fillStyle = "#000000";
+          gCtx.fillRect(0, 0, cw2, ch2);
+          gCtx.fillStyle = "#ffffff";
+          gCtx.fillText(ALL_CHARS[ci], halfW, halfH);
+
+          const data = gCtx.getImageData(0, 0, cw2, ch2).data;
+          const base = ci * glyphStride;
+          for (let y = 0; y < CH; y++) {
+            const rowA = (y * 2) * cw2;
+            const rowB = (y * 2 + 1) * cw2;
+            const dstRow = base + y * CW;
+            for (let x = 0; x < CW; x++) {
+              const x2 = x * 2;
+              const sum =
+                data[(rowA + x2) * 4] +
+                data[(rowA + x2 + 1) * 4] +
+                data[(rowB + x2) * 4] +
+                data[(rowB + x2 + 1) * 4];
+              glyphAlpha[dstRow + x] = sum >> 2;
+            }
+          }
+        }
+      }
+
+      // Pre-render subtle watermark signatures once (zero per-frame text/font overhead)
+      function buildWatermarks() {
+        const fontPx = Math.max(11, Math.round(physH * 0.015));
+        const padX = Math.round(physH * 0.028);
+        const padY = Math.round(physH * 0.020);
+        const bClamp = Math.min(1.25, config.brightness);
+        const fontStr = `${fontPx}px Consolas, "Courier New", monospace`;
+        const tracking = `${(fontPx * 0.18).toFixed(1)}px`;
+
+        const renderWm = (cvs, cctx, text, alpha) => {
+          cctx.font = fontStr;
+          if ("letterSpacing" in cctx) cctx.letterSpacing = tracking;
+          const m = cctx.measureText(text);
+          const w = Math.max(16, Math.ceil(m.width) + 6);
+          const h = Math.max(16, Math.ceil(fontPx * 1.45));
+          cvs.width = w;
+          cvs.height = h;
+          cctx.clearRect(0, 0, w, h);
+          cctx.font = fontStr;
+          if ("letterSpacing" in cctx) cctx.letterSpacing = tracking;
+          cctx.textAlign = "right";
+          cctx.textBaseline = "middle";
+          cctx.fillStyle = `rgba(215, 142, 80, ${alpha.toFixed(3)})`;
+          cctx.fillText(text, w - 2, h * 0.5);
+        };
+
+        renderWm(wmTopCanvas, wmTopCtx, "ketpesh", 0.15 * bClamp);
+        renderWm(wmBotCanvas, wmBotCtx, "Ketpesh", 0.08 * bClamp);
+
+        wmTopX = physW - padX - wmTopCanvas.width;
+        wmTopY = padY;
+        wmBotX = physW - padX - wmBotCanvas.width;
+        wmBotY = physH - padY - wmBotCanvas.height;
+      }
+
+      // Exact per-glyph tracking helpers (handles negative & wide gaps cleanly across all fonts)
+      function measureTracked(cctx, str, gapPx) {
+        if (!str.length) return 0;
+        let total = 0;
+        for (let i = 0; i < str.length; i++) {
+          total += cctx.measureText(str[i]).width;
+        }
+        return Math.max(4, total + (str.length - 1) * gapPx);
+      }
+
+      function drawTracked(cctx, str, centerX, y, gapPx) {
+        if (!str.length) return;
+        const widths = new Array(str.length);
+        let total = 0;
+        for (let i = 0; i < str.length; i++) {
+          const w = cctx.measureText(str[i]).width;
+          widths[i] = w;
+          total += w;
+        }
+        total += (str.length - 1) * gapPx;
+        let x = centerX - total * 0.5;
+        cctx.textAlign = "left";
+        for (let i = 0; i < str.length; i++) {
+          cctx.fillText(str[i], x, y);
+          x += widths[i] + gapPx;
+        }
+      }
+
+      // Render top-center customizable clock & English date once per second (or on setting change)
+      function updateClockCanvas(force) {
+        const nowMs = Date.now();
+        const secNow = Math.floor(nowMs * 0.001);
+        if (!force && !forceClockRedraw && secNow === lastClockSecond) return;
+        lastClockSecond = secNow;
+        forceClockRedraw = false;
+
+        const d = new Date(nowMs);
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        const dayStr = CLOCK_DAYS[d.getDay()];
+        const monStr = CLOCK_MONTHS[d.getMonth()];
+        const yearStr = d.getFullYear();
+
+        const style = config.clockStyle || "ascii";
+        const fontFamily = CLOCK_FONTS[config.clockFont] || CLOCK_FONTS.mono;
+
+        const timePx =
+          style === "stacked"
+            ? Math.max(24, Math.round(physH * 0.042))
+            : style === "minimal"
+            ? Math.max(24, Math.round(physH * 0.040))
+            : Math.max(22, Math.round(physH * 0.038));
+        const ornPx = Math.max(9, Math.round(physH * 0.0095));
+        const datePx = Math.max(10, Math.round(physH * 0.0115));
+
+        const timeWeight = style === "minimal" ? "300" : "600";
+        const timeFont = `${timeWeight} ${timePx}px ${fontFamily}`;
+        const ornFont = `${ornPx}px Consolas, "Courier New", monospace`;
+        const dateFont = `500 ${datePx}px ${fontFamily}`;
+
+        const digitGap = config.digitSpacing * timePx;
+        const letterGap = config.letterSpacing * datePx;
+        const padGlow = Math.round(timePx * 0.65);
+
+        let dateStr = `${dayStr} \u00B7 ${dd} ${monStr} ${yearStr}`;
+        if (style === "minimal") dateStr = `${dayStr}, ${monStr} ${dd}`;
+        else if (style === "hud") dateStr = `SYS // ${dayStr} \u00B7 ${dd} ${monStr} ${yearStr}`;
+        else if (style === "stacked") dateStr = `${dayStr} \u00B7 ${dd} ${monStr}`;
+
+        clockCtx.font = dateFont;
+        const dateW = measureTracked(clockCtx, dateStr, letterGap);
+
+        clockCtx.font = timeFont;
+        const hhW = measureTracked(clockCtx, hh, digitGap);
+        const mmW = measureTracked(clockCtx, mm, digitGap);
+        const colonW = clockCtx.measureText(":").width + digitGap * 2;
+        const bracketW = style === "hud" ? clockCtx.measureText("[").width + digitGap * 2 + Math.round(timePx * 1.4) : 0;
+        const timeW =
+          style === "stacked"
+            ? Math.max(hhW, mmW)
+            : hhW + colonW + mmW + bracketW;
+
+        const w = Math.max(200, Math.ceil(Math.max(timeW, dateW)) + padGlow * 2);
+
+        let yTime = padGlow + Math.round(timePx * 0.48);
+        let yTime2 = yTime;
+        let yOrn = yTime + Math.round(timePx * 0.68);
+        let yDate = yOrn + Math.round(datePx * 1.45);
+        if (style === "minimal") {
+          yDate = yTime + Math.round(timePx * 0.88);
+        } else if (style === "hud") {
+          yDate = yTime + Math.round(timePx * 0.92);
+        } else if (style === "stacked") {
+          yTime2 = yTime + Math.round(timePx * 0.94);
+          yOrn = yTime2 + Math.round(timePx * 0.66);
+          yDate = yOrn + Math.round(datePx * 1.35);
+        }
+        const h = yDate + Math.round(datePx * 0.9) + padGlow;
+
+        if (clockCanvas.width !== w || clockCanvas.height !== h) {
+          clockCanvas.width = w;
+          clockCanvas.height = h;
+        } else {
+          clockCtx.clearRect(0, 0, w, h);
+        }
+
+        const cx = w * 0.5;
+        const colonAlpha = (d.getSeconds() & 1) === 0 ? 0.92 : 0.48;
+
+        // Draw time digits with exact digitGap
+        clockCtx.save();
+        clockCtx.font = timeFont;
+        clockCtx.textBaseline = "middle";
+        clockCtx.shadowColor = "rgba(255, 130, 32, 0.50)";
+        clockCtx.shadowBlur = Math.round(timePx * 0.36);
+
+        if (style === "stacked") {
+          clockCtx.fillStyle = "rgb(255, 224, 174)";
+          drawTracked(clockCtx, hh, cx, yTime, digitGap);
+          clockCtx.fillStyle = "rgb(248, 198, 136)";
+          drawTracked(clockCtx, mm, cx, yTime2, digitGap);
+        } else {
+          const halfColon = colonW * 0.5;
+          clockCtx.fillStyle = "rgb(255, 224, 174)";
+          drawTracked(clockCtx, hh, cx - halfColon - hhW * 0.5, yTime, digitGap);
+          drawTracked(clockCtx, mm, cx + halfColon + mmW * 0.5, yTime, digitGap);
+
+          clockCtx.textAlign = "center";
+          clockCtx.fillStyle = `rgba(255, 212, 148, ${colonAlpha.toFixed(2)})`;
+          clockCtx.fillText(":", cx, yTime - Math.round(timePx * 0.04));
+
+          if (style === "hud") {
+            const sideOff = halfColon + Math.max(hhW, mmW) + Math.round(timePx * 0.38);
+            clockCtx.fillStyle = "rgba(240, 152, 72, 0.62)";
+            clockCtx.fillText("[", cx - sideOff, yTime - Math.round(timePx * 0.03));
+            clockCtx.fillText("]", cx + sideOff, yTime - Math.round(timePx * 0.03));
+          }
+        }
+        clockCtx.restore();
+
+        // Style-specific ornament / rule
+        if (style === "ascii") {
+          clockCtx.save();
+          clockCtx.font = ornFont;
+          clockCtx.textBaseline = "middle";
+          clockCtx.fillStyle = "rgba(232, 112, 38, 0.42)";
+          drawTracked(clockCtx, ".,:;~+~;:,. ", cx, yOrn, ornPx * 0.16);
+          clockCtx.restore();
+        } else if (style === "stacked") {
+          const lineW = Math.min(w * 0.42, Math.max(48, dateW * 0.45));
+          clockCtx.save();
+          clockCtx.strokeStyle = "rgba(240, 142, 58, 0.45)";
+          clockCtx.lineWidth = Math.max(1, Math.round(physH * 0.0014));
+          clockCtx.beginPath();
+          clockCtx.moveTo(cx - lineW * 0.5, yOrn);
+          clockCtx.lineTo(cx + lineW * 0.5, yOrn);
+          clockCtx.stroke();
+          clockCtx.restore();
+        } else if (style === "hud") {
+          const spanW = Math.max(hhW + colonW + mmW, dateW) * 0.5 + Math.round(timePx * 0.6);
+          clockCtx.save();
+          clockCtx.strokeStyle = "rgba(232, 128, 48, 0.32)";
+          clockCtx.lineWidth = Math.max(1, Math.round(physH * 0.0012));
+          clockCtx.beginPath();
+          clockCtx.moveTo(cx - spanW, yTime + Math.round(timePx * 0.58));
+          clockCtx.lineTo(cx + spanW, yTime + Math.round(timePx * 0.58));
+          clockCtx.stroke();
+          clockCtx.restore();
+        }
+
+        // English uppercase weekday & date with independent letterGap
+        clockCtx.save();
+        clockCtx.font = dateFont;
+        clockCtx.textBaseline = "middle";
+        clockCtx.fillStyle = "rgba(240, 172, 104, 0.76)";
+        drawTracked(clockCtx, dateStr, cx, yDate, letterGap);
+        clockCtx.restore();
+
+        clockHitPad = Math.max(8, Math.round(padGlow * 0.55));
+      }
+
+      function buildGrid(forceRebuild = false) {
+        const viewW = window.innerWidth || 1280;
+        const viewH = window.innerHeight || 720;
+        const rawDpr = window.devicePixelRatio || 1;
+
+        const nextPhysW = Math.max(1, Math.round(viewW * rawDpr));
+        const nextPhysH = Math.max(1, Math.round(viewH * rawDpr));
+        if (!forceRebuild && nextPhysW === lastPhysW && nextPhysH === lastPhysH) {
+          return;
+        }
+        physW = nextPhysW;
+        physH = nextPhysH;
+        lastPhysW = physW;
+        lastPhysH = physH;
+
+        canvas.width = physW;
+        canvas.height = physH;
+
+        // Keep exact 1:1 physical pixels up to 4.2M px (QHD/1440p); cap surface pixels above for 4K/5K/8K 120+ FPS
+        const totalPhys = physW * physH;
+        const surfScale = totalPhys > MAX_SURF_PIXELS ? Math.sqrt(MAX_SURF_PIXELS / totalPhys) : 1.0;
+        isOneToOne = surfScale === 1.0;
+        surfW = Math.max(1, Math.round(physW * surfScale));
+        surfH = Math.max(1, Math.round(physH * surfScale));
+
+        // Proportional character sizing with no 18px cap keeps O(1) ~92 rows across 720p..8K
+        const baseCH = Math.max(7, Math.round(surfH / 92));
+        CH = Math.max(6, Math.round(baseCH / Math.sqrt(config.density)));
+        CW = Math.max(4, Math.round(CH * 0.62));
+
+        cols = Math.ceil(surfW / CW);
+        rows = Math.ceil(surfH / CH);
+
+        renderW = cols * CW;
+        renderH = rows * CH;
+        rHoleBase = Math.min(surfW * 0.16, surfH * 0.185);
+
+        shapeCanvas.width = renderW;
+        shapeCanvas.height = renderH;
+        shapeImgData = shapeCtx.createImageData(renderW, renderH);
+        buf32 = new Uint32Array(shapeImgData.data.buffer);
+        buf32.fill(0xFF000000);
+        shapeCtx.putImageData(shapeImgData, 0, 0);
+
+        prevMinX = renderW;
+        prevMinY = renderH;
+        prevMaxX = 0;
+        prevMaxY = 0;
+
+        bloom4.width = Math.max(16, (surfW * 0.25) | 0);
+        bloom4.height = Math.max(16, (surfH * 0.25) | 0);
+        bloom8.width = Math.max(8, (surfW * 0.125) | 0);
+        bloom8.height = Math.max(8, (surfH * 0.125) | 0);
+        bloom16.width = Math.max(4, (surfW * 0.0625) | 0);
+        bloom16.height = Math.max(4, (surfH * 0.0625) | 0);
+
+        cellOffX = new Float32Array(cols);
+        for (let c = 0; c < cols; c++) {
+          cellOffX[c] = (c + 0.5) * CW;
+        }
+        cellOffY = new Float32Array(rows);
+        for (let r = 0; r < rows; r++) {
+          cellOffY[r] = (r + 0.5) * CH;
+        }
+
+        cellSeed = new Uint16Array(cols * rows);
+        cellVariant = new Uint8Array(cols * rows);
+        let idx = 0;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++, idx++) {
+            const h = Math.sin(c * 12.9898 + r * 78.233) * 43758.5453;
+            cellSeed[idx] = ((h - Math.floor(h)) * SIN_SIZE) | 0;
+            cellVariant[idx] = ((c * 73856093) ^ (r * 19349663)) & 3;
+          }
+        }
+
+        // Clear active word placements so resize/density changes stay in bounds
+        for (let s = 0; s < wordSlots.length; s++) {
+          wordSlots[s].active = false;
+        }
+        candValid = false;
+
+        buildGlyphAlpha();
+        buildBlackbodyPalette();
+        buildWatermarks();
+        updateClockCanvas(true);
+      }
+
+      // Compute 3D orthonormal disk basis (U, V, N) from (pitch, roll, yaw)
+      function computeDiskBasis(pitch, roll, yaw) {
+        const cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const cr = Math.cos(roll), sr = Math.sin(roll);
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+
+        const ux = cy, uy = sy * sp, uz = -sy * cp;
+        const vx = sy, vy = -cy * sp, vz = cy * cp;
+        const nx0 = 0, ny0 = -cp, nz0 = -sp;
+
+        return {
+          ux: ux * cr - uy * sr,
+          uy: ux * sr + uy * cr,
+          uz: uz,
+          vx: vx * cr - vy * sr,
+          vy: vx * sr + vy * cr,
+          vz: vz,
+          nx: nx0 * cr - ny0 * sr,
+          ny: nx0 * sr + ny0 * cr,
+          nz: nz0,
+          cr: cr,
+          sr: sr
+        };
+      }
+
+      // Novikov-Thorne radial emissivity + analytical Nyquist mipmap filtering across all zooms
+      function evalDiskEmissivity(ri, phi, simTime, mipMid, mipFine) {
+        const radialBase = radialBaseLUT[ri];
+        if (radialBase <= 0.002) return 0.0;
+
+        const advPhi = phi - omegaLUT[ri] * simTime;
+        const lr = logRLUT[ri];
+
+        const w1 = 0.5 + 0.5 * fastSin(advPhi * 2.0 + lr * 7.5);
+        const w2 = 0.5 + 0.5 * mipMid * fastSin(advPhi * 5.0 - lr * 13.0 + 1.1);
+        const ringBand = 0.5 + 0.5 * mipFine * fastSin(lr * 24.0 + 0.8 * fastSin(advPhi + lr * 4.0));
+        const turbulence = 0.44 + 0.28 * w1 + 0.16 * w2 + 0.12 * ringBand;
+
+        return radialBase * turbulence * 1.48;
+      }
+
+      // Evaluate full Schwarzschild ray (primary + secondary lensed crossing) with Luminet shift g
+      const OUT_RAY = { inten: 0.0, temp: 0.0 };
+
+      function traceRay(dx, dy, basis, nObs, absNObs, nSign, simTime, mipMid, mipFine) {
+        const b = Math.sqrt(dx * dx + dy * dy);
+        if (b < B_MIN || b >= B_MAX) {
+          OUT_RAY.inten = 0.0;
+          OUT_RAY.temp = 0.0;
+          return;
+        }
+
+        const invB = 1.0 / b;
+        const ex = dx * invB;
+        const ey = dy * invB;
+
+        const nB = ex * basis.nx + ey * basis.ny;
+        const signedNB = -nSign * nB;
+
+        // Instant horizon shadow skip: back-side rays inside b < 0.92 always plunge into event horizon
+        if (b < 0.92 && signedNB <= 0.0) {
+          OUT_RAY.inten = 0.0;
+          OUT_RAY.temp = 0.0;
+          return;
+        }
+
+        const psi1 = fastAtan2(absNObs, signedNB);
+        const psi2 = psi1 + PI;
+
+        const invRayLen = 1.0 / Math.sqrt(absNObs * absNObs + signedNB * signedNB);
+        const c1 = signedNB * invRayLen;
+        const s1 = absNObs * invRayLen;
+
+        // Luminet (1979) conserved axial impact parameter along observer's line of nodes
+        const bRec = -basis.ny * dx + basis.nx * dy;
+
+        let totalI = 0.0;
+        let weightedTemp = 0.0;
+
+        // Primary ray intersection (wide tilted disk, front crossing across b<1, and upper lensed arch)
+        const r1 = sampleGeodesicR(b, psi1);
+        if (r1 >= R_IN && r1 <= R_OUT) {
+          let ri1 = ((r1 - R_IN) * R_LUT_SCALE) | 0;
+          if (ri1 < 0) ri1 = 0;
+          else if (ri1 >= R_LUT_SIZE) ri1 = R_LUT_SIZE - 1;
+
+          const p1x = s1 * ex;
+          const p1y = s1 * ey;
+          const p1z = -c1;
+          const localX1 = p1x * basis.ux + p1y * basis.uy + p1z * basis.uz;
+          const localZ1 = p1x * basis.vx + p1y * basis.vy + p1z * basis.vz;
+          const phi1 = fastAtan2(localZ1, localX1);
+
+          const emit1 = evalDiskEmissivity(ri1, phi1, simTime, mipMid, mipFine);
+          if (emit1 > 0.002) {
+            const den = Math.max(0.42, Math.min(1.32, 1.0 + vOrbLUT[ri1] * bRec));
+            const g1 = grNumLUT[ri1] / den;
+            let gi1 = ((g1 - G_MIN) * G_LUT_SCALE) | 0;
+            if (gi1 < 0) gi1 = 0;
+            else if (gi1 >= G_LUT_SIZE) gi1 = G_LUT_SIZE - 1;
+
+            // Grazing lensed optical-depth boost keeps upper receding arch unbroken at all zooms
+            const archBoost = 1.0 + 0.78 * smoothstep(1.35, 2.65, psi1);
+            const i1 = emit1 * gPowIntLUT[gi1] * 1.15 * archBoost;
+            const tObs1 = Math.min(1.0, tEmitLUT[ri1] * gPowTempLUT[gi1] * 0.92);
+
+            totalI += i1;
+            weightedTemp += i1 * tObs1;
+          }
+        }
+
+        // Secondary n=1 lensed crossing (far side bending underneath the black hole)
+        if (b >= 0.98 && psi2 < PSI_MAX) {
+          const r2 = sampleGeodesicR(b, psi2);
+          if (r2 >= R_IN && r2 <= R_OUT) {
+            let ri2 = ((r2 - R_IN) * R_LUT_SCALE) | 0;
+            if (ri2 < 0) ri2 = 0;
+            else if (ri2 >= R_LUT_SIZE) ri2 = R_LUT_SIZE - 1;
+
+            const p2x = -s1 * ex;
+            const p2y = -s1 * ey;
+            const p2z = c1;
+            const localX2 = p2x * basis.ux + p2y * basis.uy + p2z * basis.uz;
+            const localZ2 = p2x * basis.vx + p2y * basis.vy + p2z * basis.vz;
+            const phi2 = fastAtan2(localZ2, localX2);
+
+            const emit2 = evalDiskEmissivity(ri2, phi2, simTime, mipMid, mipFine);
+            if (emit2 > 0.002) {
+              const den = Math.max(0.42, Math.min(1.32, 1.0 + vOrbLUT[ri2] * bRec));
+              const g2v = grNumLUT[ri2] / den;
+              let gi2 = ((g2v - G_MIN) * G_LUT_SCALE) | 0;
+              if (gi2 < 0) gi2 = 0;
+              else if (gi2 >= G_LUT_SIZE) gi2 = G_LUT_SIZE - 1;
+
+              const i2 = emit2 * gPowIntLUT[gi2] * 0.95;
+              const tObs2 = Math.min(1.0, tEmitLUT[ri2] * gPowTempLUT[gi2] * 0.90);
+
+              totalI += i2;
+              weightedTemp += i2 * tObs2;
+            }
+          }
+        }
+
+        // Widened smooth photon-ring corona around b ~ 0.98..1.16 so thin zoomed-out rings stay continuous
+        if (b >= 0.98 && b < 1.16 && totalI > 0.006) {
+          const rt = b < 1.0 ? (1.0 - b) * 32.0 : (b - 1.0) * 16.0;
+          const ringIdx = rt <= 0.0 ? 0 : rt >= RING_EXP_MAX ? RING_EXP_SIZE - 1 : (rt * RING_EXP_SCALE) | 0;
+          const ring = ringExpLUT[ringIdx];
+          const dopplerRing = 0.28 + 0.52 * smoothstep(0.5, -0.8, bRec);
+          const addI = ring * dopplerRing * 0.56;
+          totalI += addI;
+          weightedTemp += addI * (0.65 + 0.35 * dopplerRing);
+        }
+
+        OUT_RAY.inten = totalI;
+        OUT_RAY.temp = totalI > 1e-5 ? weightedTemp / totalI : 0.0;
+      }
+
+      // HUD & telemetry
+      const hudEl = document.getElementById("hud");
+      const hudStats = document.getElementById("hudStats");
+      const sSpeed = document.getElementById("sSpeed");
+      const sBright = document.getElementById("sBright");
+      const sGlow = document.getElementById("sGlow");
+      const sDensity = document.getElementById("sDensity");
+      const sZoom = document.getElementById("sZoom");
+      const sBhX = document.getElementById("sBhX");
+      const sBhY = document.getElementById("sBhY");
+      const sClock = document.getElementById("sClock");
+      const sClockOp = document.getElementById("sClockOp");
+      const sClockStyle = document.getElementById("sClockStyle");
+      const sClockFont = document.getElementById("sClockFont");
+      const sDigitGap = document.getElementById("sDigitGap");
+      const sLetterGap = document.getElementById("sLetterGap");
+      const sClockX = document.getElementById("sClockX");
+      const sClockY = document.getElementById("sClockY");
+      const vSpeed = document.getElementById("vSpeed");
+      const vBright = document.getElementById("vBright");
+      const vGlow = document.getElementById("vGlow");
+      const vDensity = document.getElementById("vDensity");
+      const vZoom = document.getElementById("vZoom");
+      const vBhX = document.getElementById("vBhX");
+      const vBhY = document.getElementById("vBhY");
+      const vDigitGap = document.getElementById("vDigitGap");
+      const vLetterGap = document.getElementById("vLetterGap");
+      const vClockX = document.getElementById("vClockX");
+      const vClockY = document.getElementById("vClockY");
+
+      let hudVisible = new URLSearchParams(window.location.search).get("debug") === "1";
+      if (hudVisible) hudEl.classList.add("visible");
+
+      let lastNow = performance.now();
+      let simTime = 0.0;
+      let fpsFrames = 0;
+      let fpsAccum = 0;
+      let currentFps = 0;
+      let smoothFrameMs = 0;
+
+      // Single camouflaged "ketpesh" assembly slot inside matching lowercase disk band
+      const wordSlots = [
+        { active: false, row: 0, col: 0, age: 0, life: 2.3, seed: 0 }
+      ];
+      let nextWordTimer = 9.0;
+      let candValid = false;
+      let candRow = 0;
+      let candCol = 0;
+      let candCount = 0;
+
+      let wePaused = false;
+      let fpsLimit = 0;
+      let lastRenderNow = 0;
+      let rafId = null;
+
+      function startLoop() {
+        if (rafId !== null || document.hidden || wePaused) return;
+        lastNow = performance.now();
+        lastRenderNow = 0;
+        rafId = requestAnimationFrame(frame);
+      }
+
+      function stopLoop() {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) stopLoop();
+        else startLoop();
+      });
+
+      function frame(now) {
+        if (document.hidden || wePaused) {
+          rafId = null;
+          return;
+        }
+        if (fpsLimit > 0 && lastRenderNow > 0 && now - lastRenderNow < (1000 / fpsLimit) - 0.5) {
+          rafId = requestAnimationFrame(frame);
+          return;
+        }
+        lastRenderNow = now;
+        const tStart = performance.now();
+        let dt = (now - lastNow) * 0.001;
+        lastNow = now;
+        if (dt <= 0 || dt > 0.1) dt = 1 / 60;
+
+        // Simulation runs uninterrupted during dragging and zooming
+        simTime += dt * config.speed;
+
+        // Advance camouflaged "ketpesh" slot & spawn rarely (every 14-24s)
+        const slot0 = wordSlots[0];
+        if (slot0.active) {
+          slot0.age += dt;
+          if (slot0.age >= slot0.life) {
+            slot0.active = false;
+          }
+        }
+        nextWordTimer -= dt;
+        if (nextWordTimer <= 0.0) {
+          if (candValid && !slot0.active) {
+            slot0.active = true;
+            slot0.row = candRow;
+            slot0.col = candCol;
+            slot0.age = 0.0;
+            slot0.life = 2.1 + Math.random() * 0.6;
+            slot0.seed = (Math.random() * 7) | 0;
+          }
+          nextWordTimer = 14.0 + Math.random() * 10.0;
+        }
+        candValid = false;
+        candCount = 0;
+
+        // Smooth zoom & screen-position interpolation (zero grid rebuilds)
+        const zoomEase = 1.0 - Math.exp(-10.0 * dt);
+        cam.zoom += (cam.targetZoom - cam.zoom) * zoomEase;
+        cam.posX += (cam.targetPosX - cam.posX) * zoomEase;
+        cam.posY += (cam.targetPosY - cam.posY) * zoomEase;
+
+        // Smooth 3D camera inertia or reset
+        if (!cam.dragging) {
+          if (cam.resetting) {
+            const ease = 1.0 - Math.exp(-7.5 * dt);
+            cam.pitch += (DEFAULT_PITCH - cam.pitch) * ease;
+            cam.roll += (DEFAULT_ROLL - cam.roll) * ease;
+            cam.yaw += (DEFAULT_YAW - cam.yaw) * ease;
+            cam.targetZoom += (config.zoom - cam.targetZoom) * ease;
+            cam.targetPosX += (config.bhX - cam.targetPosX) * ease;
+            cam.targetPosY += (config.bhY - cam.targetPosY) * ease;
+            cam.vPitch = 0;
+            cam.vRoll = 0;
+            cam.vYaw = 0;
+            if (
+              Math.abs(cam.pitch - DEFAULT_PITCH) < 0.002 &&
+              Math.abs(cam.roll - DEFAULT_ROLL) < 0.002 &&
+              Math.abs(cam.yaw - DEFAULT_YAW) < 0.002 &&
+              Math.abs(cam.targetZoom - config.zoom) < 0.003 &&
+              Math.abs(cam.targetPosX - config.bhX) < 0.002 &&
+              Math.abs(cam.targetPosY - config.bhY) < 0.002
+            ) {
+              cam.pitch = DEFAULT_PITCH;
+              cam.roll = DEFAULT_ROLL;
+              cam.yaw = DEFAULT_YAW;
+              cam.targetZoom = config.zoom;
+              cam.targetPosX = config.bhX;
+              cam.targetPosY = config.bhY;
+              cam.resetting = false;
+            }
+          } else {
+            const damp = Math.exp(-5.0 * dt);
+            cam.pitch += cam.vPitch * dt;
+            cam.roll += cam.vRoll * dt;
+            cam.yaw += cam.vYaw * dt;
+            cam.vPitch *= damp;
+            cam.vRoll *= damp;
+            cam.vYaw *= damp;
+            if (cam.pitch > 1.53) {
+              cam.pitch = 1.53;
+              cam.vPitch = 0;
+            } else if (cam.pitch < -1.53) {
+              cam.pitch = -1.53;
+              cam.vPitch = 0;
+            }
+          }
+        }
+
+        const basis = computeDiskBasis(cam.pitch, cam.roll, cam.yaw);
+        const nObs = -basis.nz;
+        const absNObs = nObs >= 0.0 ? nObs : -nObs;
+        const nSign = nObs >= 0.0 ? 1.0 : -1.0;
+
+        const rHoleZoom = rHoleBase * cam.zoom;
+        const invR = 1.0 / rHoleZoom;
+        const subX = 0.25 * CW * invR;
+        const subY = 0.25 * CH * invR;
+
+        // Analytical Nyquist mipmap weights prevent radial wave Moiré at any zoom or density
+        const sinPitch = Math.abs(Math.sin(cam.pitch));
+        const cellFootprint = CH / (rHoleZoom * Math.max(0.22, sinPitch));
+        const fp2 = cellFootprint * cellFootprint;
+        const mipMid = 1.0 / (1.0 + 4.5 * fp2);
+        const mipFine = 1.0 / (1.0 + 16.0 * fp2);
+
+        // Zoom-adaptive 2x2 supersampling window: full coverage when zoomed out, rim-focused when zoomed in
+        const ssMinB2 = cam.zoom < 1.05 ? 0.04 : 0.62;
+        const ssMaxB2 = cam.zoom < 1.35 ? Math.min(7.5, 2.6 / (cam.zoom * cam.zoom)) : 1.55;
+
+        // Early bounding-ellipse culling scale for outer cells (b >= 1.40)
+        const sinPitchMin = Math.max(0.16, sinPitch);
+        const invSinP = 1.0 / sinPitchMin;
+        const cr = basis.cr;
+        const sr = basis.sr;
+
+        // Clear only previous frame's active dirty rectangle via native memset32 fill
+        const rw = renderW;
+        if (prevMaxX > prevMinX && prevMaxY > prevMinY) {
+          for (let y = prevMinY; y < prevMaxY; y++) {
+            const rowStart = y * rw;
+            buf32.fill(0xFF000000, rowStart + prevMinX, rowStart + prevMaxX);
+          }
+        }
+
+        const cw = CW;
+        const ch = CH;
+        const stride = glyphStride;
+        const shimmerIdxBase = ((now * 0.0032) * SIN_SCALE) | 0;
+        const wordFlickerPhase = now * 0.11;
+        const brightScaleMul = config.brightness;
+
+        const bhCenterX = surfW * (0.5 + cam.posX);
+        const bhCenterY = surfH * (0.5 + cam.posY);
+
+        let curMinCellX = cols;
+        let curMinCellY = rows;
+        let curMaxCellX = -1;
+        let curMaxCellY = -1;
+
+        let idx = 0;
+        for (let r = 0; r < rows; r++) {
+          const dy = (cellOffY[r] - bhCenterY) * invR;
+          const dy2 = dy * dy;
+          const rowBase = r * ch * rw;
+          const s0OnRow = slot0.active && slot0.row === r;
+          let runLen = 0;
+
+          for (let c = 0; c < cols; c++, idx++) {
+            const dx = (cellOffX[c] - bhCenterX) * invR;
+            const b2 = dx * dx + dy2;
+            if (b2 >= B_MAX2) {
+              runLen = 0;
+              continue;
+            }
+
+            let avgI = 0.0;
+            let avgT = 0.0;
+
+            if (b2 >= ssMinB2 && b2 <= ssMaxB2) {
+              // Zoom-adaptive 2x2 sub-cell supersampling
+              traceRay(dx - subX, dy - subY, basis, nObs, absNObs, nSign, simTime, mipMid, mipFine);
+              const i0 = OUT_RAY.inten, t0 = OUT_RAY.temp;
+              traceRay(dx + subX, dy - subY, basis, nObs, absNObs, nSign, simTime, mipMid, mipFine);
+              const i1 = OUT_RAY.inten, t1 = OUT_RAY.temp;
+              traceRay(dx - subX, dy + subY, basis, nObs, absNObs, nSign, simTime, mipMid, mipFine);
+              const i2 = OUT_RAY.inten, t2 = OUT_RAY.temp;
+              traceRay(dx + subX, dy + subY, basis, nObs, absNObs, nSign, simTime, mipMid, mipFine);
+              const i3 = OUT_RAY.inten, t3 = OUT_RAY.temp;
+
+              avgI = 0.25 * (i0 + i1 + i2 + i3);
+              const wSum = i0 + i1 + i2 + i3;
+              avgT = wSum > 1e-5 ? (i0 * t0 + i1 * t1 + i2 * t2 + i3 * t3) / wSum : 0.0;
+            } else {
+              // Fast bounding-ellipse early culling for outer cells (skips ~70% of empty background)
+              if (b2 > 2.25) {
+                const uE = dx * cr + dy * sr;
+                const vE = (-dx * sr + dy * cr) * invSinP;
+                if (uE * uE + vE * vE > 31.0) {
+                  runLen = 0;
+                  continue;
+                }
+              }
+
+              traceRay(dx, dy, basis, nObs, absNObs, nSign, simTime, mipMid, mipFine);
+              avgI = OUT_RAY.inten;
+              avgT = OUT_RAY.temp;
+            }
+
+            if (avgI <= 0.006) {
+              runLen = 0;
+              continue;
+            }
+
+            // Gentle continuous shimmer + LUT shoulder curve (zero Math.exp in loop)
+            const shimmer = 1.0 + 0.03 * sinLUT[(shimmerIdxBase + cellSeed[idx]) & SIN_MASK];
+            const shArg = 1.18 * avgI * shimmer * (0.75 + 0.25 * brightScaleMul);
+            const normI = shArg >= SHOULDER_MAX ? 0.993 : shoulderLUT[(shArg * SHOULDER_SCALE) | 0];
+
+            // Restrict candidate spans to matching lowercase band (cvxz/LCJu/noea) so "ketpesh" blends seamlessly
+            if (normI >= 0.34 && normI <= 0.56) {
+              runLen++;
+              if (runLen >= WORD_LEN) {
+                const startCol = c - (WORD_LEN - 1);
+                candCount++;
+                if (Math.random() * candCount < 1.0) {
+                  candValid = true;
+                  candRow = r;
+                  candCol = startCol;
+                }
+              }
+            } else {
+              runLen = 0;
+            }
+
+            let tier = (normI * (TIER_COUNT - 1) + 0.5) | 0;
+            if (tier <= 0) continue;
+            if (tier >= TIER_COUNT) tier = TIER_COUNT - 1;
+            let charIdx = TIER_MAP[tier * 4 + cellVariant[idx]];
+
+            const bLutIdx = Math.min(255, (normI * 255) | 0);
+            const bFade = brightCurveLUT[bLutIdx];
+
+            // Camouflaged "ketpesh" wave-shimmer -> brief hold (0.36..0.64) -> dissolve with identical cell brightness
+            if (s0OnRow && normI >= 0.16) {
+              const offset = c - slot0.col;
+              if (offset >= 0 && offset < WORD_LEN) {
+                const u = slot0.age / slot0.life;
+                const stagger = ((offset * 3 + slot0.seed) % 7) * 0.032;
+                let prob = 0.0;
+                if (u < 0.36 + stagger) {
+                  prob = smoothstep(stagger, 0.36 + stagger, u);
+                } else if (u <= 0.64 + stagger * 0.5) {
+                  prob = 1.0;
+                } else {
+                  prob = 1.0 - smoothstep(0.64 + stagger * 0.5, 0.98, u);
+                }
+
+                if (prob >= 0.999) {
+                  charIdx = WORD_GLYPHS[offset];
+                } else if (prob > 0.001) {
+                  const noise = 0.5 + 0.5 * fastSin(wordFlickerPhase + offset * 2.3 + slot0.seed * 1.7 + cellSeed[idx] * 0.01);
+                  if (noise < prob) {
+                    charIdx = WORD_GLYPHS[offset];
+                  }
+                }
+              }
+            }
+
+            const cIdx = Math.max(0, Math.min(255, ((avgT * 0.72 + normI * 0.28) * 255) | 0));
+            const cR = (bbR[cIdx] * bFade) | 0;
+            const cG = (bbG[cIdx] * bFade) | 0;
+            const cB = (bbB[cIdx] * bFade) | 0;
+
+            if (c < curMinCellX) curMinCellX = c;
+            if (c > curMaxCellX) curMaxCellX = c;
+            if (r < curMinCellY) curMinCellY = r;
+            if (r > curMaxCellY) curMaxCellY = r;
+
+            let dst = rowBase + c * cw;
+            let m = charIdx * stride;
+            for (let sy = 0; sy < ch; sy++) {
+              for (let sx = 0; sx < cw; sx++) {
+                const a = glyphAlpha[m + sx];
+                if (a !== 0) {
+                  const r8 = (cR * a) >> 8;
+                  const g8 = (cG * a) >> 8;
+                  const b8 = (cB * a) >> 8;
+                  buf32[dst + sx] = 0xFF000000 | (b8 << 16) | (g8 << 8) | r8;
+                }
+              }
+              dst += rw;
+              m += cw;
+            }
+          }
+        }
+
+        // Dirty-rectangle putImageData upload + smart 1:1 or high-quality HiDPI GPU composite
+        const curMinX = curMaxCellX >= 0 ? curMinCellX * cw : renderW;
+        const curMinY = curMaxCellY >= 0 ? curMinCellY * ch : renderH;
+        const curMaxX = curMaxCellX >= 0 ? Math.min(renderW, (curMaxCellX + 1) * cw) : 0;
+        const curMaxY = curMaxCellY >= 0 ? Math.min(renderH, (curMaxCellY + 1) * ch) : 0;
+
+        const uMinX = Math.max(0, Math.min(prevMinX, curMinX));
+        const uMinY = Math.max(0, Math.min(prevMinY, curMinY));
+        const uMaxX = Math.min(renderW, Math.max(prevMaxX, curMaxX));
+        const uMaxY = Math.min(renderH, Math.max(prevMaxY, curMaxY));
+
+        if (uMaxX > uMinX && uMaxY > uMinY) {
+          shapeCtx.putImageData(shapeImgData, 0, 0, uMinX, uMinY, uMaxX - uMinX, uMaxY - uMinY);
+        }
+        prevMinX = curMinX;
+        prevMinY = curMinY;
+        prevMaxX = curMaxX;
+        prevMaxY = curMaxY;
+
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1.0;
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, physW, physH);
+
+        if (curMaxX > curMinX && curMaxY > curMinY) {
+          if (isOneToOne) {
+            const cMinX = Math.max(0, curMinX);
+            const cMinY = Math.max(0, curMinY);
+            const cW = Math.min(surfW, curMaxX) - cMinX;
+            const cH = Math.min(surfH, curMaxY) - cMinY;
+            if (cW > 0 && cH > 0) {
+              ctx.imageSmoothingEnabled = false;
+              ctx.drawImage(shapeCanvas, cMinX, cMinY, cW, cH, cMinX, cMinY, cW, cH);
+            }
+          } else {
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(shapeCanvas, 0, 0, surfW, surfH, 0, 0, physW, physH);
+          }
+        }
+
+        if (config.glow > 0.01) {
+          bloom4Ctx.imageSmoothingEnabled = true;
+          bloom4Ctx.drawImage(shapeCanvas, 0, 0, surfW, surfH, 0, 0, bloom4.width, bloom4.height);
+          bloom8Ctx.imageSmoothingEnabled = true;
+          bloom8Ctx.drawImage(bloom4, 0, 0, bloom8.width, bloom8.height);
+          bloom16Ctx.imageSmoothingEnabled = true;
+          bloom16Ctx.drawImage(bloom8, 0, 0, bloom16.width, bloom16.height);
+
+          ctx.globalCompositeOperation = "lighter";
+          ctx.imageSmoothingEnabled = true;
+          ctx.globalAlpha = Math.min(0.9, 0.42 * config.glow);
+          ctx.drawImage(bloom4, 0, 0, physW, physH);
+
+          ctx.globalAlpha = Math.min(0.95, 0.48 * config.glow);
+          ctx.drawImage(bloom16, 0, 0, physW, physH);
+
+          ctx.globalCompositeOperation = "source-over";
+          ctx.globalAlpha = 1.0;
+        }
+
+        // Pre-baked watermark blits (zero allocations or font parsing per frame)
+        ctx.drawImage(wmBotCanvas, wmBotX, wmBotY);
+        ctx.drawImage(wmTopCanvas, wmTopX, wmTopY);
+
+        // Movable minimalist ASCII clock & date widget (baked 1x/sec, positioned via coordinates)
+        if (config.showClock && config.clockOpacity > 0.01) {
+          updateClockCanvas(false);
+          clockDrawX = Math.max(
+            0,
+            Math.min(physW - clockCanvas.width, Math.round(physW * (0.5 + config.clockX) - clockCanvas.width * 0.5))
+          );
+          clockDrawY = Math.max(
+            0,
+            Math.min(physH - clockCanvas.height, Math.round(physH * (0.5 + config.clockY) - clockCanvas.height * 0.5))
+          );
+          const cAlpha = Math.min(1.0, config.clockOpacity * Math.min(1.15, 0.65 + 0.35 * config.brightness));
+          ctx.globalAlpha = cAlpha;
+          ctx.drawImage(clockCanvas, clockDrawX, clockDrawY);
+          ctx.globalAlpha = 1.0;
+        }
+
+        // Performance telemetry
+        const frameMs = performance.now() - tStart;
+        smoothFrameMs = smoothFrameMs === 0 ? frameMs : smoothFrameMs * 0.9 + frameMs * 0.1;
+        fpsFrames++;
+        fpsAccum += dt;
+        if (fpsAccum >= 0.4) {
+          currentFps = Math.round(fpsFrames / fpsAccum);
+          fpsFrames = 0;
+          fpsAccum = 0;
+          if (hudVisible) {
+            hudStats.textContent = `FPS: ${currentFps} | Work: ${smoothFrameMs.toFixed(2)} ms`;
+          }
+        }
+
+        rafId = requestAnimationFrame(frame);
+      }
+
+      function isPointInClock(clientX, clientY) {
+        if (!config.showClock || config.clockOpacity <= 0.01 || clockCanvas.width <= 0 || clockCanvas.height <= 0) {
+          return false;
+        }
+        const vw = window.innerWidth || 1280;
+        const vh = window.innerHeight || 720;
+        const px = (clientX / vw) * physW;
+        const py = (clientY / vh) * physH;
+        const padX = Math.min(clockHitPad, clockCanvas.width * 0.2);
+        const padY = Math.min(clockHitPad, clockCanvas.height * 0.2);
+        return (
+          px >= clockDrawX + padX &&
+          px <= clockDrawX + clockCanvas.width - padX &&
+          py >= clockDrawY + padY &&
+          py <= clockDrawY + clockCanvas.height - padY
+        );
+      }
+
+      // Interactive 3D orbit (left-drag), free BH position pan (right/middle/Shift-drag or 2-finger pan), clock drag (drag clock or Alt-drag), wheel/pinch zoom
+      canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 1 && e.button !== 2) return;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        cam.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        cam.resetting = false;
+
+        if (cam.activePointers.size === 1) {
+          const isClockDrag =
+            e.button === 0 &&
+            config.showClock &&
+            (e.altKey || (!e.shiftKey && isPointInClock(e.clientX, e.clientY)));
+          const isPan = !isClockDrag && (e.button === 2 || e.button === 1 || e.shiftKey);
+          cam.draggingClock = isClockDrag;
+          cam.panning = isPan;
+          cam.dragging = !isPan && !isClockDrag;
+          cam.lastX = e.clientX;
+          cam.lastY = e.clientY;
+          if (cam.dragging) {
+            cam.vPitch = 0;
+            cam.vRoll = 0;
+            cam.vYaw = 0;
+          }
+          document.body.classList.add("dragging");
+        } else if (cam.activePointers.size === 2) {
+          cam.dragging = false;
+          cam.panning = false;
+          cam.draggingClock = false;
+          const pts = Array.from(cam.activePointers.values());
+          cam.pinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          cam.pinchMidX = (pts[0].x + pts[1].x) * 0.5;
+          cam.pinchMidY = (pts[0].y + pts[1].y) * 0.5;
+        }
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!cam.activePointers.has(e.pointerId)) {
+          if (e.target === canvas && cam.activePointers.size === 0) {
+            canvas.style.cursor = isPointInClock(e.clientX, e.clientY) ? "move" : "";
+          }
+          return;
+        }
+        cam.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (cam.activePointers.size === 2) {
+          const pts = Array.from(cam.activePointers.values());
+          const d = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          const midX = (pts[0].x + pts[1].x) * 0.5;
+          const midY = (pts[0].y + pts[1].y) * 0.5;
+          if (cam.pinchDist > 1) {
+            const factor = d / cam.pinchDist;
+            cam.targetZoom = Math.max(0.4, Math.min(2.4, cam.targetZoom * factor));
+            config.zoom = cam.targetZoom;
+
+            const vw = window.innerWidth || 1280;
+            const vh = window.innerHeight || 720;
+            cam.targetPosX = Math.max(-0.48, Math.min(0.48, cam.targetPosX + (midX - cam.pinchMidX) / vw));
+            cam.targetPosY = Math.max(-0.48, Math.min(0.48, cam.targetPosY + (midY - cam.pinchMidY) / vh));
+            config.bhX = cam.targetPosX;
+            config.bhY = cam.targetPosY;
+            syncHud();
+          }
+          cam.pinchDist = d;
+          cam.pinchMidX = midX;
+          cam.pinchMidY = midY;
+          return;
+        }
+
+        const dx = e.clientX - cam.lastX;
+        const dy = e.clientY - cam.lastY;
+        cam.lastX = e.clientX;
+        cam.lastY = e.clientY;
+
+        if (cam.draggingClock) {
+          const vw = window.innerWidth || 1280;
+          const vh = window.innerHeight || 720;
+          config.clockX = Math.max(-0.48, Math.min(0.48, config.clockX + dx / vw));
+          config.clockY = Math.max(-0.46, Math.min(0.46, config.clockY + dy / vh));
+          syncHud();
+          return;
+        }
+
+        if (cam.panning) {
+          const vw = window.innerWidth || 1280;
+          const vh = window.innerHeight || 720;
+          cam.targetPosX = Math.max(-0.48, Math.min(0.48, cam.targetPosX + dx / vw));
+          cam.targetPosY = Math.max(-0.48, Math.min(0.48, cam.targetPosY + dy / vh));
+          config.bhX = cam.targetPosX;
+          config.bhY = cam.targetPosY;
+          syncHud();
+          return;
+        }
+
+        if (!cam.dragging) return;
+        const sens = 0.0052;
+        const dYaw = dx * sens;
+        const dPitch = dy * sens;
+        const dRoll = dx * 0.0014;
+
+        cam.yaw += dYaw;
+        cam.pitch = Math.max(-1.53, Math.min(1.53, cam.pitch + dPitch));
+        cam.roll += dRoll;
+
+        cam.vYaw = dYaw * 50;
+        cam.vPitch = dPitch * 50;
+        cam.vRoll = dRoll * 50;
+      });
+
+      function endPointer(e) {
+        cam.activePointers.delete(e.pointerId);
+        if (cam.activePointers.size < 2) cam.pinchDist = 0;
+        if (cam.activePointers.size === 0) {
+          cam.dragging = false;
+          cam.panning = false;
+          cam.draggingClock = false;
+          document.body.classList.remove("dragging");
+          canvas.style.cursor = "";
+        }
+      }
+
+      window.addEventListener("pointerup", endPointer);
+      window.addEventListener("pointercancel", endPointer);
+
+      canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const factor = Math.exp(-e.deltaY * 0.0011);
+        cam.targetZoom = Math.max(0.4, Math.min(2.4, cam.targetZoom * factor));
+        config.zoom = cam.targetZoom;
+        syncHud();
+      }, { passive: false });
+
+      canvas.addEventListener("dblclick", (e) => {
+        if (isPointInClock(e.clientX, e.clientY)) {
+          config.clockX = DEFAULT_CLOCK_X;
+          config.clockY = DEFAULT_CLOCK_Y;
+          syncHud();
+          return;
+        }
+        config.zoom = DEFAULT_ZOOM;
+        config.bhX = 0.0;
+        config.bhY = 0.0;
+        cam.resetting = true;
+        syncHud();
+      });
+
+      function syncHud() {
+        sSpeed.value = config.speed;
+        vSpeed.textContent = config.speed.toFixed(2);
+        sBright.value = config.brightness;
+        vBright.textContent = config.brightness.toFixed(2);
+        sGlow.value = config.glow;
+        vGlow.textContent = config.glow.toFixed(2);
+        sDensity.value = config.density;
+        vDensity.textContent = config.density.toFixed(2);
+        sZoom.value = cam.targetZoom;
+        vZoom.textContent = cam.targetZoom.toFixed(2);
+        sBhX.value = cam.targetPosX;
+        vBhX.textContent = cam.targetPosX.toFixed(2);
+        sBhY.value = cam.targetPosY;
+        vBhY.textContent = cam.targetPosY.toFixed(2);
+        sClock.checked = config.showClock;
+        sClockOp.value = config.clockOpacity;
+        sClockStyle.value = config.clockStyle;
+        sClockFont.value = config.clockFont;
+        sDigitGap.value = config.digitSpacing;
+        vDigitGap.textContent = config.digitSpacing.toFixed(2);
+        sLetterGap.value = config.letterSpacing;
+        vLetterGap.textContent = config.letterSpacing.toFixed(2);
+        sClockX.value = config.clockX;
+        vClockX.textContent = config.clockX.toFixed(2);
+        sClockY.value = config.clockY;
+        vClockY.textContent = config.clockY.toFixed(2);
+      }
+
+      sSpeed.addEventListener("input", () => {
+        config.speed = parseFloat(sSpeed.value);
+        syncHud();
+      });
+      sBright.addEventListener("input", () => {
+        config.brightness = parseFloat(sBright.value);
+        buildBlackbodyPalette();
+        buildWatermarks();
+        syncHud();
+      });
+      sGlow.addEventListener("input", () => {
+        config.glow = parseFloat(sGlow.value);
+        syncHud();
+      });
+      sDensity.addEventListener("input", () => {
+        config.density = parseFloat(sDensity.value);
+        buildGrid(true);
+        syncHud();
+      });
+      sZoom.addEventListener("input", () => {
+        const z = parseFloat(sZoom.value);
+        config.zoom = z;
+        cam.targetZoom = z;
+        syncHud();
+      });
+      sBhX.addEventListener("input", () => {
+        const v = parseFloat(sBhX.value);
+        config.bhX = v;
+        cam.targetPosX = v;
+        syncHud();
+      });
+      sBhY.addEventListener("input", () => {
+        const v = parseFloat(sBhY.value);
+        config.bhY = v;
+        cam.targetPosY = v;
+        syncHud();
+      });
+      sClock.addEventListener("change", () => {
+        config.showClock = sClock.checked;
+        forceClockRedraw = true;
+        syncHud();
+      });
+      sClockOp.addEventListener("input", () => {
+        config.clockOpacity = parseFloat(sClockOp.value);
+        syncHud();
+      });
+      sClockStyle.addEventListener("change", () => {
+        config.clockStyle = sClockStyle.value;
+        forceClockRedraw = true;
+        syncHud();
+      });
+      sClockFont.addEventListener("change", () => {
+        config.clockFont = sClockFont.value;
+        forceClockRedraw = true;
+        syncHud();
+      });
+      sDigitGap.addEventListener("input", () => {
+        config.digitSpacing = parseFloat(sDigitGap.value);
+        forceClockRedraw = true;
+        syncHud();
+      });
+      sLetterGap.addEventListener("input", () => {
+        config.letterSpacing = parseFloat(sLetterGap.value);
+        forceClockRedraw = true;
+        syncHud();
+      });
+      sClockX.addEventListener("input", () => {
+        config.clockX = parseFloat(sClockX.value);
+        syncHud();
+      });
+      sClockY.addEventListener("input", () => {
+        config.clockY = parseFloat(sClockY.value);
+        syncHud();
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "f" || e.key === "F") {
+          hudVisible = !hudVisible;
+          hudEl.classList.toggle("visible", hudVisible);
+        } else if (e.key === "c" || e.key === "C") {
+          config.showClock = !config.showClock;
+          forceClockRedraw = true;
+          syncHud();
+        } else if (e.key === "r" || e.key === "R") {
+          config.zoom = DEFAULT_ZOOM;
+          config.bhX = 0.0;
+          config.bhY = 0.0;
+          cam.resetting = true;
+          syncHud();
+        }
+      });
+
+      let resizeTimer = 0;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => buildGrid(false), 100);
+      });
+
+      // Official Wallpaper Engine property listener
+      window.wallpaperPropertyListener = {
+        applyUserProperties(properties) {
+          let rebuildAll = false;
+          let rebuildPal = false;
+
+          if (properties.speed && typeof properties.speed.value === "number") {
+            config.speed = Math.max(0, Math.min(3, properties.speed.value));
+          }
+          if (properties.brightness && typeof properties.brightness.value === "number") {
+            config.brightness = Math.max(0.2, Math.min(2, properties.brightness.value));
+            rebuildPal = true;
+          }
+          if (properties.glow && typeof properties.glow.value === "number") {
+            config.glow = Math.max(0, Math.min(2, properties.glow.value));
+          }
+          if (properties.density && typeof properties.density.value === "number") {
+            config.density = Math.max(0.5, Math.min(2.0, properties.density.value));
+            rebuildAll = true;
+          }
+          if (properties.zoom && typeof properties.zoom.value === "number") {
+            config.zoom = Math.max(0.4, Math.min(2.4, properties.zoom.value));
+            cam.targetZoom = config.zoom;
+          }
+          if (properties.bhx && typeof properties.bhx.value === "number") {
+            config.bhX = Math.max(-0.48, Math.min(0.48, properties.bhx.value));
+            cam.targetPosX = config.bhX;
+          }
+          if (properties.bhy && typeof properties.bhy.value === "number") {
+            config.bhY = Math.max(-0.48, Math.min(0.48, properties.bhy.value));
+            cam.targetPosY = config.bhY;
+          }
+          if (properties.showclock && typeof properties.showclock.value === "boolean") {
+            config.showClock = properties.showclock.value;
+            forceClockRedraw = true;
+          }
+          if (properties.clockstyle && typeof properties.clockstyle.value === "string") {
+            config.clockStyle = properties.clockstyle.value;
+            forceClockRedraw = true;
+          }
+          if (properties.clockfont && typeof properties.clockfont.value === "string") {
+            config.clockFont = properties.clockfont.value;
+            forceClockRedraw = true;
+          }
+          if (properties.digitspacing && typeof properties.digitspacing.value === "number") {
+            config.digitSpacing = Math.max(-0.08, Math.min(0.60, properties.digitspacing.value));
+            forceClockRedraw = true;
+          }
+          if (properties.letterspacing && typeof properties.letterspacing.value === "number") {
+            config.letterSpacing = Math.max(-0.04, Math.min(0.80, properties.letterspacing.value));
+            forceClockRedraw = true;
+          }
+          if (properties.clockx && typeof properties.clockx.value === "number") {
+            config.clockX = Math.max(-0.48, Math.min(0.48, properties.clockx.value));
+          }
+          if (properties.clocky && typeof properties.clocky.value === "number") {
+            config.clockY = Math.max(-0.46, Math.min(0.46, properties.clocky.value));
+          }
+          if (properties.clockopacity && typeof properties.clockopacity.value === "number") {
+            config.clockOpacity = Math.max(0.1, Math.min(1.0, properties.clockopacity.value));
+          }
+
+          if (rebuildAll) buildGrid(true);
+          else if (rebuildPal) {
+            buildBlackbodyPalette();
+            buildWatermarks();
+          }
+          syncHud();
+        },
+        applyGeneralProperties(properties) {
+          if (properties && typeof properties.fps === "number" && properties.fps > 0) {
+            fpsLimit = properties.fps;
+          }
+        },
+        setPaused(isPaused) {
+          wePaused = Boolean(isPaused);
+          if (wePaused) stopLoop();
+          else startLoop();
+        }
+      };
+
+      initPhysicsLUTs();
+      buildGeodesicLUT();
+      buildGrid(true);
+      syncHud();
+      startLoop();
+    })();
+  </script>
+</body>
+</html>

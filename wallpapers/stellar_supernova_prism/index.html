@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supernova Prism — Stellar Collection</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; background: #000407;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      color: #e6f2f7; user-select: none; -webkit-user-select: none;
+    }
+    #wallpaper { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    #panel {
+      position: fixed; top: 14px; right: 14px; width: 300px; max-height: calc(100vh - 28px);
+      overflow-y: auto; padding: 12px 13px; border-radius: 14px;
+      background: rgba(3, 8, 13, 0.76); backdrop-filter: blur(20px) saturate(135%);
+      -webkit-backdrop-filter: blur(20px) saturate(135%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      font-size: 11.5px; line-height: 1.28; z-index: 10; opacity: 1;
+      transform: translateY(0) scale(1);
+      transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.35s linear;
+      scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+    }
+    #panel.hidden { opacity: 0; transform: translateY(-8px) scale(0.98); visibility: hidden; pointer-events: none; }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; padding-bottom: 7px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+    .panel-title { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(236, 248, 255, 0.92); }
+    .panel-hint { font-size: 10px; color: rgba(200, 224, 236, 0.55); background: rgba(255, 255, 255, 0.06); padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.07); }
+    .section { margin-bottom: 9px; }
+    .section:last-child { margin-bottom: 0; }
+    .section-label { font-size: 9.5px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: rgba(185, 214, 230, 0.5); margin-bottom: 5px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+    .preset-btn {
+      display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.04);
+      color: rgba(235, 246, 252, 0.88); font: inherit; font-size: 10.5px; font-weight: 500; cursor: pointer;
+    }
+    .preset-btn:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.18); }
+    .preset-btn.active { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.36); color: #fff; }
+    .swatch { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 8px currentColor; }
+    .colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .color-item { display: flex; flex-direction: column; gap: 3px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 7px; padding: 5px 6px; }
+    .color-item label { font-size: 9.5px; color: rgba(205, 226, 238, 0.72); }
+    .color-input-wrap { display: flex; align-items: center; gap: 5px; }
+    .color-item input[type="color"] { -webkit-appearance: none; appearance: none; width: 17px; height: 17px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 4px; background: transparent; cursor: pointer; padding: 0; overflow: hidden; }
+    .color-item input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    .color-item input[type="color"]::-webkit-color-swatch { border: none; border-radius: 3px; }
+    .color-hex { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 9.5px; color: rgba(230, 242, 248, 0.78); }
+    .control-row { margin-bottom: 6px; }
+    .control-row:last-child { margin-bottom: 0; }
+    .control-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; }
+    .control-head label { color: rgba(220, 237, 247, 0.82); font-size: 10.5px; }
+    .control-val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; font-variant-numeric: tabular-nums; color: rgba(185, 222, 242, 0.72); }
+    input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.13); outline: none; cursor: pointer; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #eaf8ff; border: 2px solid rgba(6, 16, 24, 0.9); box-shadow: 0 0 8px rgba(47, 230, 255, 0.45); }
+    .exports { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .export-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      padding: 6px 4px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.045); color: rgba(235, 246, 252, 0.9); font: inherit; font-size: 10.5px; font-weight: 500; cursor: pointer;
+    }
+    .export-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.11); border-color: rgba(255, 255, 255, 0.22); }
+    .export-btn:disabled { opacity: 0.55; cursor: wait; }
+    .export-dim { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 9.5px; color: rgba(180, 215, 235, 0.65); }
+  </style>
+</head>
+<body>
+  <canvas id="wallpaper"></canvas>
+
+  <aside id="panel" aria-label="Supernova Prism controls">
+    <div class="panel-header">
+      <span class="panel-title">Supernova Prism</span>
+      <span class="panel-hint">H to toggle</span>
+    </div>
+    <div class="section">
+      <div class="section-label">Presets</div>
+      <div class="grid-2" id="presetList"></div>
+    </div>
+    <div class="section">
+      <div class="section-label">Palette</div>
+      <div class="colors">
+        <div class="color-item"><label for="coreColor">Core</label><div class="color-input-wrap"><input id="coreColor" type="color" /><span class="color-hex" id="coreColorHex"></span></div></div>
+        <div class="color-item"><label for="glowColor">Prism</label><div class="color-input-wrap"><input id="glowColor" type="color" /><span class="color-hex" id="glowColorHex"></span></div></div>
+        <div class="color-item"><label for="nebulaColor">Nebula</label><div class="color-input-wrap"><input id="nebulaColor" type="color" /><span class="color-hex" id="nebulaColorHex"></span></div></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-label">Shader</div>
+      <div id="sliderList"></div>
+    </div>
+    <div class="section">
+      <div class="section-label">Download PNG</div>
+      <div class="exports">
+        <button class="export-btn" data-export="3840x2160"><span>4K UHD</span><span class="export-dim">3840×2160</span></button>
+        <button class="export-btn" data-export="2560x1440"><span>QHD</span><span class="export-dim">2560×1440</span></button>
+        <button class="export-btn" data-export="1290x2796"><span>Mobile</span><span class="export-dim">1290×2796</span></button>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const CONFIG = {
+        backgroundColor: "#000407",
+        coreColor: "#F6FFF9",
+        glowColor: "#50F2D8",
+        nebulaColor: "#2C42FF",
+        activePreset: "Aurora Veil",
+
+        starScale: 1.0,
+        spinSpeed: 0.36,
+        nebulaDensity: 0.9,
+        echoStrength: 0.62,
+        starDust: 0.72,
+        chromaticFringe: 1.15,
+        grainAmount: 0.025,
+        mouseInfluence: 1.0,
+        audioReactive: true,
+        audioSensitivity: 1.0,
+
+        maxDevicePixelRatio: 1.5,
+        panelAutoHideMs: 3000,
+        burstDurationSeconds: 0.95,
+        fpsLimit: 0,
+      };
+
+      const PRESETS = [
+        { id: "aurora_veil",  name: "Aurora Veil",  core: "#F6FFF9", glow: "#50F2D8", nebula: "#2C42FF" },
+        { id: "rose_quartz",  name: "Rose Quartz",  core: "#FFF5F9", glow: "#FF8DC2", nebula: "#6B24E8" },
+        { id: "deep_cosmos",  name: "Deep Cosmos",  core: "#F2FFFF", glow: "#42C6FF", nebula: "#3D1EFF" },
+        { id: "amber_nova",   name: "Amber Nova",   core: "#FFF6EA", glow: "#FFB15E", nebula: "#C92438" },
+        { id: "jade_mist",    name: "Jade Mist",    core: "#F4FFF4", glow: "#8DFF70", nebula: "#007D64" },
+        { id: "ghost_silver", name: "Ghost Silver", core: "#FFFFFF", glow: "#D4E0EA", nebula: "#4E6070" },
+      ];
+
+      const SLIDER_SPECS = [
+        { key: "starScale",        label: "Star Size",         min: 0.5,  max: 1.7,   step: 0.02,  fmt: v => v.toFixed(2) },
+        { key: "spinSpeed",        label: "Counter-Spin",      min: 0.0,  max: 1.8,   step: 0.02,  fmt: v => `${v.toFixed(2)}×` },
+        { key: "nebulaDensity",    label: "Nebula Cloud",      min: 0.0,  max: 1.6,   step: 0.05,  fmt: v => `${Math.round(v * 100)}%` },
+        { key: "echoStrength",     label: "Outer Rose Rays",   min: 0.0,  max: 1.0,   step: 0.02,  fmt: v => `${Math.round(v * 100)}%` },
+        { key: "starDust",         label: "Starfield",         min: 0.0,  max: 1.3,   step: 0.05,  fmt: v => `${Math.round(v * 100)}%` },
+        { key: "chromaticFringe",  label: "Chromatic Fringe",  min: 0.0,  max: 2.2,   step: 0.05,  fmt: v => v.toFixed(2) },
+        { key: "grainAmount",      label: "Film Grain",        min: 0.0,  max: 0.08,  step: 0.001, fmt: v => v.toFixed(3) },
+        { key: "mouseInfluence",   label: "Mouse Parallax",    min: 0.0,  max: 2.0,   step: 0.05,  fmt: v => `${Math.round(v * 100)}%` },
+        { key: "audioSensitivity", label: "Audio Sensitivity", min: 0.0,  max: 3.0,   step: 0.05,  fmt: v => `${Math.round(v * 100)}%` },
+      ];
+
+      const VERT_SRC = `attribute vec2 a_pos; void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }`;
+
+      const FRAG_SRC = `
+        precision highp float;
+
+        uniform vec2  u_resolution;
+        uniform float u_time;
+        uniform float u_grainSeed;
+        uniform vec3  u_bgColor;
+        uniform vec3  u_coreColor;
+        uniform vec3  u_glowColor;
+        uniform vec3  u_nebulaColor;
+
+        uniform float u_starScale;
+        uniform float u_rotA;
+        uniform float u_rotB;
+        uniform float u_nebulaDensity;
+        uniform float u_echoStrength;
+        uniform float u_starDust;
+        uniform float u_chromaticFringe;
+        uniform float u_grainAmount;
+
+        uniform vec2  u_centerOffset;
+        uniform float u_burst;
+        uniform float u_burstWave;
+        uniform float u_audioBass;
+
+        const float TAU = 6.28318530718;
+
+        float hash12(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+
+        vec2 hash22(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.xx + p3.yz) * p3.zy);
+        }
+
+        float ign(vec2 xy) {
+          return fract(52.9829189 * fract(dot(xy, vec2(0.06711056, 0.00583715))));
+        }
+
+        float vnoise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash12(i), hash12(i + vec2(1.0, 0.0)), u.x),
+            mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+
+        float fbm(vec2 p) {
+          float v = 0.0, a = 0.5;
+          mat2 m = mat2(0.8, 0.6, -0.6, 0.8);
+          for (int i = 0; i < 4; i++) {
+            v += a * vnoise(p);
+            p = m * p * 2.02 + vec2(9.2, 5.4);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        // Smooth 6-point hexagonal crystal ray rosette
+        float sixPointRays(vec2 q, float rotAng, float lenScale, float sharpness) {
+          float r = length(q);
+          float a = atan(q.y, q.x) - rotAng;
+          // 6 symmetric spikes: abs(cos(3*a)) peaks every 60 degrees
+          float spoke = pow(abs(cos(3.0 * a)), sharpness);
+          // Smooth radial decay with soft angular focus
+          float falloff = exp(-r / max(0.02, lenScale * (0.28 + 0.72 * spoke)));
+          float needle  = spoke * exp(-r / max(0.02, lenScale * 1.15));
+          return falloff * 0.45 + needle * 0.85;
+        }
+
+        vec3 evalStarfield(vec2 p, vec2 parallax) {
+          if (u_starDust < 0.005) return vec3(0.0);
+          vec3 acc = vec3(0.0);
+          for (int l = 0; l < 2; l++) {
+            float fl = float(l);
+            vec2 g = (p + parallax * mix(0.22, 0.45, fl)) * mix(14.0, 26.0, fl);
+            vec2 cell = floor(g), f = fract(g), rnd = hash22(cell + fl * 53.1);
+            if (rnd.x > 0.84) {
+              float d = length(f - (0.2 + 0.6 * rnd));
+              float sz = mix(0.032, 0.068, fract(rnd.y * 13.7));
+              float tw = 0.52 + 0.48 * sin(u_time * (1.3 + rnd.x * 2.3) + rnd.y * TAU);
+              acc += mix(u_coreColor, u_glowColor, fract(rnd.y * 5.7) * 0.55)
+                   * exp(-(d * d) / (sz * sz)) * tw * mix(0.32, 0.16, fl);
+            }
+          }
+          return acc * u_starDust;
+        }
+
+        vec3 evalSupernova(vec2 p, vec2 center, float breath, float audioLift) {
+          vec2 q = p - center;
+          float r = length(q);
+
+          // 6-fold alignment between inner and outer counter-rotating rosettes
+          float align = pow(abs(cos(3.0 * (u_rotB - u_rotA))), 6.0);
+          float scale = u_starScale * (1.0 + 0.05 * breath + 0.24 * u_burst + 0.26 * audioLift);
+
+          // Volumetric glowing nebula cloud lit from within by the star
+          vec3 colNebula = vec3(0.0);
+          if (u_nebulaDensity > 0.005) {
+            float t = u_time * 0.09;
+            vec2 nq = q * 2.1;
+            float w1 = fbm(nq + vec2(t, -t * 0.7));
+            float w2 = fbm(nq * 1.45 + vec2(-t * 0.8, t * 0.5) + w1 * 1.35);
+            float cloud = smoothstep(0.26, 0.82, w2);
+            float radialLight = exp(-r * 1.85) * 0.85 + exp(-r * 0.95) * 0.38;
+            float nebulaEnergy = cloud * radialLight * u_nebulaDensity * (1.0 + 0.35 * u_burst + 0.72 * audioLift);
+            vec3 nebCol = mix(u_nebulaColor, u_glowColor, smoothstep(0.35, 0.85, w1) * exp(-r * 1.4));
+            colNebula = nebCol * nebulaEnergy * 0.82;
+          }
+
+          // Primary 6-point silk starburst
+          float rMain = sixPointRays(q, u_rotA, 0.44 * scale, 10.0);
+          // Secondary counter-rotating faint 6-point rose rays that converge every 60 degrees
+          float rEcho = sixPointRays(q, u_rotB, 0.36 * scale, 16.0) * mix(1.0, 0.35, align) * u_echoStrength;
+
+          // Subtle concentric prismatic halo + click shockwave
+          float haloRing = exp(-pow((r - 0.22 * scale) / (0.065 * scale), 2.0)) * 0.14 * (0.7 + 0.5 * align);
+          float shock = (u_burst > 0.001)
+            ? exp(-pow((r - u_burstWave * 0.52) / 0.025, 2.0)) * u_burst * 0.75
+            : 0.0;
+
+          // Soft central luminous nucleus
+          float softHalo = exp(-r / (0.28 * scale)) * 0.58;
+          float core = exp(-r / (0.048 * scale)) * 1.25 + exp(-(r * r) / (0.0016 * scale * scale)) * 1.1;
+
+          float bright = (1.0 + 0.08 * breath) * (1.0 + 0.12 * align * u_echoStrength)
+                       * (1.0 + 0.62 * u_burst + 0.95 * audioLift);
+
+          vec3 colStar =
+              u_nebulaColor * (softHalo * 0.65 + rMain * 0.35 + rEcho * 0.42 + haloRing * 0.75)
+            + u_glowColor   * (rMain * 0.88 + rEcho * 0.52 + softHalo * 0.45 + haloRing * 0.55 + shock * 0.85)
+            + u_coreColor   * (core * 1.05 + rMain * 0.24 + shock * 0.35);
+
+          return colNebula + colStar * bright;
+        }
+
+        void main() {
+          vec2 uv = gl_FragCoord.xy / u_resolution;
+          float minDim = min(u_resolution.x, u_resolution.y);
+          vec2 p = (gl_FragCoord.xy - 0.5 * u_resolution) / minDim;
+
+          vec2 baseCenter = vec2(-0.08 * (u_resolution.x / minDim), 0.025);
+          vec2 center = baseCenter + u_centerOffset;
+
+          float breath = sin(u_time * (TAU / 7.2));
+          float audioLift = u_audioBass;
+
+          vec2 vigUv = (uv - 0.5) * 2.0;
+          float cornerDist = dot(vigUv, vigUv);
+          vec3 col = u_bgColor * clamp(1.0 - 0.46 * pow(cornerDist, 0.92), 0.16, 1.0);
+
+          col += evalStarfield(p, u_centerOffset);
+
+          if (u_chromaticFringe > 0.001) {
+            vec2 radialDir = normalize(p - center + vec2(1e-4));
+            float ca = (0.0044 + 0.0038 * audioLift) * u_chromaticFringe;
+            vec3 cR = evalSupernova(p + radialDir * ca, center, breath, audioLift);
+            vec3 cG = evalSupernova(p, center, breath, audioLift);
+            vec3 cB = evalSupernova(p - radialDir * ca, center, breath, audioLift);
+            col += vec3(cR.r, cG.g, cB.b);
+          } else {
+            col += evalSupernova(p, center, breath, audioLift);
+          }
+
+          col = 1.0 - exp(-col * 1.06);
+          col *= clamp(1.0 - 0.15 * pow(cornerDist, 1.45), 0.72, 1.0);
+
+          float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          float grainRaw = hash12(gl_FragCoord.xy + vec2(u_grainSeed * 197.3, u_grainSeed * 311.7)) - 0.5;
+          col += vec3(grainRaw * 2.0 * u_grainAmount * (0.65 + 0.35 * (1.0 - clamp(luma * 1.4, 0.0, 1.0))));
+
+          float d1 = ign(gl_FragCoord.xy + vec2(u_grainSeed * 17.0, u_grainSeed * 31.0));
+          float d2 = ign(gl_FragCoord.xy + vec2(u_grainSeed * 53.0 + 13.7, u_grainSeed * 11.0 + 29.3));
+          col += vec3((d1 + d2 - 1.0) * (1.25 / 255.0));
+
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+        }
+      `;
+
+      function hexToRgb01(hex) {
+        const clean = hex.replace("#", "").trim();
+        const full = clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean;
+        const n = parseInt(full, 16);
+        if (Number.isNaN(n)) return [1, 1, 1];
+        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+      }
+
+      function weColorToHex(str) {
+        if (typeof str !== "string") return null;
+        if (str.startsWith("#")) return str.toUpperCase();
+        const parts = str.trim().split(/\s+/).map(Number);
+        if (parts.length < 3 || parts.some(Number.isNaN)) return null;
+        const h = c => Math.max(0, Math.min(255, Math.round(c * 255))).toString(16).padStart(2, "0");
+        return `#${h(parts[0])}${h(parts[1])}${h(parts[2])}`.toUpperCase();
+      }
+
+      function compileShader(gl, type, source) {
+        const s = gl.createShader(type); gl.shaderSource(s, source); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+        return s;
+      }
+
+      function createRenderer(canvas, { preserveDrawingBuffer = false } = {}) {
+        const gl = canvas.getContext("webgl", {
+          alpha: false, antialias: false, depth: false, stencil: false,
+          premultipliedAlpha: false, preserveDrawingBuffer, powerPreference: "high-performance",
+        });
+        if (!gl) throw new Error("WebGL unavailable");
+        const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+        const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+        gl.deleteShader(vs); gl.deleteShader(fs); gl.useProgram(prog);
+
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(prog, "a_pos");
+        gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+        const names = [
+          "u_resolution", "u_time", "u_grainSeed", "u_bgColor", "u_coreColor", "u_glowColor", "u_nebulaColor",
+          "u_starScale", "u_rotA", "u_rotB", "u_nebulaDensity", "u_echoStrength", "u_starDust",
+          "u_chromaticFringe", "u_grainAmount", "u_centerOffset", "u_burst", "u_burstWave", "u_audioBass",
+        ];
+        const u = {};
+        for (const n of names) u[n] = gl.getUniformLocation(prog, n);
+
+        function render(w, h, st) {
+          gl.viewport(0, 0, w, h); gl.useProgram(prog);
+          const bg = hexToRgb01(CONFIG.backgroundColor);
+          const core = hexToRgb01(CONFIG.coreColor);
+          const glow = hexToRgb01(CONFIG.glowColor);
+          const neb = hexToRgb01(CONFIG.nebulaColor);
+          const minDim = Math.min(w, h);
+          const ox = st.mouseX * 0.04 * (w / minDim) * CONFIG.mouseInfluence;
+          const oy = st.mouseY * 0.04 * (h / minDim) * CONFIG.mouseInfluence;
+
+          gl.uniform2f(u.u_resolution, w, h);
+          gl.uniform1f(u.u_time, st.time);
+          gl.uniform1f(u.u_grainSeed, st.grainSeed);
+          gl.uniform3f(u.u_bgColor, bg[0], bg[1], bg[2]);
+          gl.uniform3f(u.u_coreColor, core[0], core[1], core[2]);
+          gl.uniform3f(u.u_glowColor, glow[0], glow[1], glow[2]);
+          gl.uniform3f(u.u_nebulaColor, neb[0], neb[1], neb[2]);
+
+          gl.uniform1f(u.u_starScale, CONFIG.starScale);
+          gl.uniform1f(u.u_rotA, st.rotA);
+          gl.uniform1f(u.u_rotB, st.rotB);
+          gl.uniform1f(u.u_nebulaDensity, CONFIG.nebulaDensity);
+          gl.uniform1f(u.u_echoStrength, CONFIG.echoStrength);
+          gl.uniform1f(u.u_starDust, CONFIG.starDust);
+          gl.uniform1f(u.u_chromaticFringe, CONFIG.chromaticFringe);
+          gl.uniform1f(u.u_grainAmount, CONFIG.grainAmount);
+
+          gl.uniform2f(u.u_centerOffset, ox, oy);
+          gl.uniform1f(u.u_burst, st.burst);
+          gl.uniform1f(u.u_burstWave, st.burstWave);
+          gl.uniform1f(u.u_audioBass, CONFIG.audioReactive ? st.audioBass * CONFIG.audioSensitivity : 0);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
+
+        function dispose() {
+          gl.deleteBuffer(buf); gl.deleteProgram(prog);
+          const ext = gl.getExtension("WEBGL_lose_context"); if (ext) ext.loseContext();
+        }
+        return { gl, render, dispose };
+      }
+
+      const isWE = typeof window.wallpaperRegisterAudioListener === "function" ||
+                   typeof window.wallpaperRequestRandomFileForProperty === "function";
+      const canvas = document.getElementById("wallpaper");
+      const panel = document.getElementById("panel");
+      let renderer = createRenderer(canvas);
+
+      const state = {
+        time: 0, grainSeed: 0.61, rotA: 0.25, rotB: 0.72,
+        targetMouseX: 0, targetMouseY: 0, mouseX: 0, mouseY: 0,
+        burstElapsed: Infinity, burst: 0, burstWave: 0,
+        targetAudioBass: 0, audioBass: 0, audioPeakTracker: 0.12, audioSlowAvg: 0,
+      };
+      let rafId = null, lastFrameMs = 0, lastRenderMs = 0;
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, CONFIG.maxDevicePixelRatio);
+        const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+        const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      }
+
+      function tick(nowMs) {
+        if (document.hidden) { rafId = null; return; }
+        if (CONFIG.fpsLimit > 0 && lastRenderMs > 0 && nowMs - lastRenderMs < 1000 / CONFIG.fpsLimit - 0.5) {
+          rafId = requestAnimationFrame(tick); return;
+        }
+        lastRenderMs = nowMs;
+        if (!lastFrameMs) lastFrameMs = nowMs;
+        const dt = Math.min((nowMs - lastFrameMs) * 0.001, 0.1);
+        lastFrameMs = nowMs;
+
+        state.time += dt;
+        state.grainSeed = (state.grainSeed + dt * 13.73) % 100.0;
+        state.rotA = (state.rotA + dt * CONFIG.spinSpeed * 0.14) % (Math.PI * 2);
+        state.rotB = (state.rotB - dt * CONFIG.spinSpeed * 0.11 + Math.PI * 2) % (Math.PI * 2);
+
+        const mLerp = 1 - Math.exp(-dt * 4.5);
+        state.mouseX += (state.targetMouseX - state.mouseX) * mLerp;
+        state.mouseY += (state.targetMouseY - state.mouseY) * mLerp;
+
+        if (state.burstElapsed < CONFIG.burstDurationSeconds) {
+          state.burstElapsed += dt;
+          const t = state.burstElapsed / CONFIG.burstDurationSeconds;
+          const atk = Math.min(1, state.burstElapsed / 0.08);
+          state.burst = (atk * atk * (3 - 2 * atk)) * Math.pow(Math.max(0, 1 - t), 2.1);
+          state.burstWave = 1 - Math.pow(1 - Math.min(1, t), 2.0);
+        } else {
+          state.burst = 0; state.burstWave = 0;
+        }
+
+        const bassRate = state.targetAudioBass > state.audioBass ? 24.0 : 5.6;
+        state.audioBass += (state.targetAudioBass - state.audioBass) * (1 - Math.exp(-dt * bassRate));
+
+        renderer.render(canvas.width, canvas.height, state);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      let wePaused = false;
+      function startLoop() { if (rafId === null && !document.hidden && !wePaused) { lastFrameMs = 0; lastRenderMs = 0; rafId = requestAnimationFrame(tick); } }
+      function stopLoop() { if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
+
+      window.addEventListener("resize", () => { resizeCanvas(); if (!document.hidden) renderer.render(canvas.width, canvas.height, state); });
+      document.addEventListener("visibilitychange", () => document.hidden ? stopLoop() : (resizeCanvas(), startLoop()));
+      canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); stopLoop(); });
+      canvas.addEventListener("webglcontextrestored", () => { renderer = createRenderer(canvas); resizeCanvas(); startLoop(); });
+
+      function updatePointer(x, y) {
+        state.targetMouseX = Math.max(-1, Math.min(1, (x / Math.max(1, window.innerWidth)) * 2 - 1));
+        state.targetMouseY = Math.max(-1, Math.min(1, -((y / Math.max(1, window.innerHeight)) * 2 - 1)));
+      }
+      window.addEventListener("pointermove", e => updatePointer(e.clientX, e.clientY), { passive: true });
+      window.addEventListener("pointerleave", () => { state.targetMouseX = 0; state.targetMouseY = 0; });
+      canvas.addEventListener("pointerdown", e => { if (e.button === 0) { updatePointer(e.clientX, e.clientY); state.burstElapsed = 0; } });
+
+      async function exportPng(w, h, btn) {
+        const span = btn.querySelector("span"), orig = span.textContent;
+        btn.disabled = true; span.textContent = "Rendering...";
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        let off = null;
+        try {
+          const c = document.createElement("canvas"); c.width = w; c.height = h;
+          off = createRenderer(c, { preserveDrawingBuffer: true });
+          off.render(w, h, state); off.gl.finish();
+          const blob = await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("PNG fail")), "image/png"));
+          const slug = (CONFIG.activePreset || "custom").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a"); a.href = url; a.download = `supernova-prism-${slug}-${w}x${h}.png`;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          span.textContent = "Saved!";
+          setTimeout(() => { span.textContent = orig; btn.disabled = false; }, 1100);
+        } catch (err) {
+          console.error(err); span.textContent = "Failed";
+          setTimeout(() => { span.textContent = orig; btn.disabled = false; }, 1500);
+        } finally { if (off) off.dispose(); }
+      }
+
+      const presetListEl = document.getElementById("presetList");
+      const sliderListEl = document.getElementById("sliderList");
+      const cInp = document.getElementById("coreColor"), gInp = document.getElementById("glowColor"), nInp = document.getElementById("nebulaColor");
+      const cHex = document.getElementById("coreColorHex"), gHex = document.getElementById("glowColorHex"), nHex = document.getElementById("nebulaColorHex");
+      const presetBtns = new Map(), sliderCtrls = new Map();
+
+      function syncColors() {
+        cInp.value = CONFIG.coreColor.toLowerCase(); gInp.value = CONFIG.glowColor.toLowerCase(); nInp.value = CONFIG.nebulaColor.toLowerCase();
+        cHex.textContent = CONFIG.coreColor.toUpperCase(); gHex.textContent = CONFIG.glowColor.toUpperCase(); nHex.textContent = CONFIG.nebulaColor.toUpperCase();
+      }
+      function syncPresets() { for (const [name, b] of presetBtns.entries()) b.classList.toggle("active", CONFIG.activePreset === name); }
+      function applyPreset(p) { CONFIG.coreColor = p.core; CONFIG.glowColor = p.glow; CONFIG.nebulaColor = p.nebula; CONFIG.activePreset = p.name; syncColors(); syncPresets(); }
+
+      for (const p of PRESETS) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "preset-btn";
+        b.innerHTML = `<span class="swatch" style="background:${p.glow};color:${p.nebula}"></span><span>${p.name}</span>`;
+        b.addEventListener("click", () => applyPreset(p));
+        presetListEl.appendChild(b); presetBtns.set(p.name, b);
+      }
+      [[cInp, cHex, "coreColor"], [gInp, gHex, "glowColor"], [nInp, nHex, "nebulaColor"]].forEach(([inp, hx, key]) => {
+        inp.addEventListener("input", () => { CONFIG[key] = inp.value.toUpperCase(); hx.textContent = CONFIG[key]; CONFIG.activePreset = null; syncPresets(); });
+      });
+
+      for (const spec of SLIDER_SPECS) {
+        const row = document.createElement("div"); row.className = "control-row";
+        const head = document.createElement("div"); head.className = "control-head";
+        const lbl = document.createElement("label"); lbl.htmlFor = `ctrl-${spec.key}`; lbl.textContent = spec.label;
+        const val = document.createElement("span"); val.className = "control-val"; val.textContent = spec.fmt(CONFIG[spec.key]);
+        head.append(lbl, val);
+        const inp = document.createElement("input"); inp.type = "range"; inp.id = `ctrl-${spec.key}`;
+        inp.min = String(spec.min); inp.max = String(spec.max); inp.step = String(spec.step); inp.value = String(CONFIG[spec.key]);
+        inp.addEventListener("input", () => { const n = parseFloat(inp.value); CONFIG[spec.key] = n; val.textContent = spec.fmt(n); });
+        row.append(head, inp); sliderListEl.appendChild(row);
+        sliderCtrls.set(spec.key, { inp, val, spec });
+      }
+      document.querySelectorAll("[data-export]").forEach(btn => {
+        btn.addEventListener("click", () => { const [w, h] = btn.dataset.export.split("x").map(Number); exportPng(w, h, btn); });
+      });
+      syncColors(); syncPresets();
+
+      let autoHide = null;
+      const cancelHide = () => { if (autoHide) { clearTimeout(autoHide); autoHide = null; } };
+      panel.addEventListener("pointerenter", cancelHide);
+      panel.addEventListener("pointerdown", cancelHide);
+      window.addEventListener("keydown", e => { if (!e.metaKey && !e.ctrlKey && !e.altKey && (e.key === "h" || e.key === "H")) { cancelHide(); panel.classList.toggle("hidden"); } });
+
+      let wePreset = "aurora_veil";
+      const weCustom = { coreColor: CONFIG.coreColor, glowColor: CONFIG.glowColor, nebulaColor: CONFIG.nebulaColor };
+      const WE_MAP = {
+        starscale: "starScale", spinspeed: "spinSpeed", nebuladensity: "nebulaDensity", echostrength: "echoStrength",
+        stardust: "starDust", chromaticfringe: "chromaticFringe", grainamount: "grainAmount",
+        mouseinfluence: "mouseInfluence", audiosensitivity: "audioSensitivity",
+      };
+
+      window.wallpaperPropertyListener = {
+        applyUserProperties(props) {
+          if (!props) return;
+          if (props.corecolor?.value) { const h = weColorToHex(props.corecolor.value); if (h) weCustom.coreColor = h; }
+          if (props.glowcolor?.value) { const h = weColorToHex(props.glowcolor.value); if (h) weCustom.glowColor = h; }
+          if (props.nebulacolor?.value) { const h = weColorToHex(props.nebulacolor.value); if (h) weCustom.nebulaColor = h; }
+          if (props.preset?.value) wePreset = props.preset.value;
+          if (wePreset === "custom") {
+            CONFIG.coreColor = weCustom.coreColor; CONFIG.glowColor = weCustom.glowColor; CONFIG.nebulaColor = weCustom.nebulaColor;
+            CONFIG.activePreset = null; syncColors(); syncPresets();
+          } else if (props.preset?.value) {
+            const f = PRESETS.find(p => p.id === wePreset || p.name === wePreset);
+            if (f) applyPreset(f);
+          }
+          for (const [wk, ck] of Object.entries(WE_MAP)) {
+            if (props[wk]?.value !== undefined) {
+              const n = Number(props[wk].value);
+              if (Number.isFinite(n)) { CONFIG[ck] = n; const c = sliderCtrls.get(ck); if (c) { c.inp.value = String(n); c.val.textContent = c.spec.fmt(n); } }
+            }
+          }
+          if (props.audioreactive?.value !== undefined) CONFIG.audioReactive = Boolean(props.audioreactive.value);
+        },
+        applyGeneralProperties(props) { if (props && typeof props.fps === "number" && props.fps > 0) CONFIG.fpsLimit = props.fps; },
+        setPaused(isPaused) { wePaused = Boolean(isPaused); if (wePaused) stopLoop(); else startLoop(); },
+      };
+
+      if (typeof window.wallpaperRegisterAudioListener === "function") {
+        try {
+          window.wallpaperRegisterAudioListener(arr => {
+            if (!arr || arr.length < 16) return;
+            let sum = 0, peak = 0;
+            const half = Math.floor(arr.length / 2), bins = Math.min(8, half);
+            for (let i = 0; i < bins; i++) {
+              const l = Number.isFinite(arr[i]) ? Math.min(2, Math.max(0, arr[i])) : 0;
+              const r = Number.isFinite(arr[half + i]) ? Math.min(2, Math.max(0, arr[half + i])) : 0;
+              sum += (l + r) * 0.5;
+              const hi = l > r ? l : r; if (hi > peak) peak = hi;
+            }
+            const raw = (sum / bins) * 0.5 + peak * 0.5;
+            if (raw < 0.004) { state.targetAudioBass = 0; state.audioSlowAvg *= 0.92; state.audioPeakTracker = Math.max(0.09, state.audioPeakTracker * 0.995); return; }
+            state.audioPeakTracker = Math.max(raw, state.audioPeakTracker * 0.992, 0.09);
+            const norm = Math.min(1.35, raw / state.audioPeakTracker);
+            state.audioSlowAvg = state.audioSlowAvg * 0.86 + norm * 0.14;
+            const punch = Math.max(0, (norm - state.audioSlowAvg * 0.68) * 2.15);
+            state.targetAudioBass = Math.min(1.3, norm * 0.58 + punch * 0.88);
+          });
+        } catch (err) { console.warn(err); }
+      }
+
+      resizeCanvas(); startLoop();
+      if (isWE) panel.classList.add("hidden");
+      else autoHide = setTimeout(() => { panel.classList.add("hidden"); autoHide = null; }, CONFIG.panelAutoHideMs);
+    })();
+  </script>
+</body>
+</html>
