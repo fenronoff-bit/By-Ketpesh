@@ -8,7 +8,7 @@
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-      background: #071664;
+      background: #061354;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: #edf2ff;
       user-select: none; -webkit-user-select: none;
@@ -20,7 +20,7 @@
       position: fixed; top: 16px; right: 16px; z-index: 20; width: 280px;
       max-height: calc(100vh - 32px); overflow-y: auto;
       padding: 14px 15px 15px; border-radius: 14px;
-      background: rgba(8, 14, 38, 0.82);
+      background: rgba(7, 13, 36, 0.84);
       border: 1px solid rgba(160, 195, 255, 0.16);
       backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
       box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
@@ -38,23 +38,23 @@
       transition: background 0.15s, border-color 0.15s;
     }
     .preset-btn:hover { background: rgba(255, 255, 255, 0.11); }
-    .preset-btn.active { border-color: rgba(255, 118, 52, 0.8); background: rgba(255, 102, 34, 0.2); }
+    .preset-btn.active { border-color: rgba(220, 96, 36, 0.85); background: rgba(205, 82, 26, 0.22); }
     .colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
     .color-box { display: flex; flex-direction: column; gap: 4px; font-size: 10px; color: rgba(210, 224, 255, 0.75); }
     .color-box input { width: 100%; height: 26px; border: 1px solid rgba(255,255,255,0.16); border-radius: 6px; background: transparent; cursor: pointer; padding: 0; }
     .ctrl { margin-bottom: 9px; }
     .ctrl-top { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px; color: rgba(220, 232, 255, 0.8); }
     .ctrl-top span:last-child { font-variant-numeric: tabular-nums; color: #ffffff; }
-    input[type="range"] { width: 100%; accent-color: #ff6a26; cursor: pointer; }
+    input[type="range"] { width: 100%; accent-color: #d65518; cursor: pointer; }
     .toggles { display: flex; gap: 12px; margin: 8px 0 6px; font-size: 11px; color: rgba(225, 235, 255, 0.85); }
     .toggles label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
     .exports { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08); }
     .exp-btn {
-      appearance: none; border: 1px solid rgba(255, 130, 70, 0.32);
-      background: rgba(255, 102, 34, 0.14); color: #fff4ee;
+      appearance: none; border: 1px solid rgba(220, 105, 48, 0.34);
+      background: rgba(205, 82, 26, 0.16); color: #fff4ee;
       font-size: 10px; padding: 6px 4px; border-radius: 7px; cursor: pointer;
     }
-    .exp-btn:hover { background: rgba(255, 102, 34, 0.28); }
+    .exp-btn:hover { background: rgba(205, 82, 26, 0.30); }
     .ketpesh-signature {
       position: fixed; right: 16px; bottom: 12px; z-index: 5;
       pointer-events: none; user-select: none; -webkit-user-select: none;
@@ -75,9 +75,9 @@
     </div>
     <div class="presets" id="presets"></div>
     <div class="colors">
-      <label class="color-box">Paper<input type="color" id="cPaper" value="#0a1f86" /></label>
-      <label class="color-box">Star<input type="color" id="cStar" value="#ccc7be" /></label>
-      <label class="color-box">Border<input type="color" id="cBorder" value="#e04a06" /></label>
+      <label class="color-box">Paper<input type="color" id="cPaper" value="#0a1c78" /></label>
+      <label class="color-box">Star<input type="color" id="cStar" value="#c2b8aa" /></label>
+      <label class="color-box">Border<input type="color" id="cBorder" value="#b84210" /></label>
     </div>
     <div id="sliders"></div>
     <div class="toggles">
@@ -98,28 +98,28 @@
       "use strict";
 
       const PRESETS = [
-        { id: "cobalt_zine",     name: "Cobalt Zine",     paper: "#0a1f86", star: "#ccc7be", border: "#e04a06", tapeA: "#3d82d6", tapeB: "#b82822" },
-        { id: "acid_print",      name: "Acid Print",      paper: "#121318", star: "#d4f73a", border: "#ff3b6b", tapeA: "#2bc4d9", tapeB: "#e82b6e" },
-        { id: "crimson_archive", name: "Crimson Archive", paper: "#6e0f18", star: "#ebe1cc", border: "#e5a324", tapeA: "#2e3545", tapeB: "#dfd4b8" },
-        { id: "sage_risograph",  name: "Sage Risograph",  paper: "#1b3b2c", star: "#e2d8c3", border: "#d9532f", tapeA: "#4c7a66", tapeB: "#d4882a" },
-        { id: "midnight_chrome", name: "Midnight Chrome", paper: "#131047", star: "#d6e2f2", border: "#18d4e8", tapeA: "#6b5ce7", tapeB: "#f25260" },
-        { id: "monochrome_punk", name: "Monochrome Punk", paper: "#1d1f24", star: "#e0dfd8", border: "#9ca3af", tapeA: "#6e7787", tapeB: "#c92a2a" }
+        { id: "cobalt_zine",     name: "Cobalt Zine",     paper: "#0a1c78", star: "#c2b8aa", border: "#b84210", tapeA: "#2b6eb8", tapeB: "#a82a24" },
+        { id: "acid_print",      name: "Acid Print",      paper: "#14161c", star: "#cad94a", border: "#d9325a", tapeA: "#2d9db0", tapeB: "#c42958" },
+        { id: "crimson_archive", name: "Crimson Archive", paper: "#631018", star: "#d8cdb8", border: "#c78b22", tapeA: "#3a4252", tapeB: "#cfc2a5" },
+        { id: "sage_risograph",  name: "Sage Risograph",  paper: "#183326", star: "#d4c8b2", border: "#bd4a28", tapeA: "#466e5c", tapeB: "#bd7428" },
+        { id: "midnight_chrome", name: "Midnight Chrome", paper: "#121042", star: "#c5d0de", border: "#26a8bd", tapeA: "#584ec2", tapeB: "#c74450" },
+        { id: "monochrome_punk", name: "Monochrome Punk", paper: "#1c1e22", star: "#ccc9c0", border: "#858b94", tapeA: "#656e7a", tapeB: "#a82828" }
       ];
 
       const CONFIG = {
         activePreset: "cobalt_zine",
-        paperColor: "#0a1f86",
-        starColor: "#ccc7be",
-        borderColor: "#e04a06",
-        tapeAColor: "#3d82d6",
-        tapeBColor: "#b82822",
+        paperColor: "#0a1c78",
+        starColor: "#c2b8aa",
+        borderColor: "#b84210",
+        tapeAColor: "#2b6eb8",
+        tapeBColor: "#a82a24",
         starScale: 1.0,
         starRotation: 0.0,
         crinkleDepth: 1.0,
-        lightSpeed: 0.75,
+        lightSpeed: 0.6,
         tapeGloss: 1.0,
-        grainAmount: 0.65,
-        zineMotion: 0.2,
+        grainAmount: 0.9,
+        zineMotion: 0.15,
         mouseInfluence: 1.0,
         showTape: true,
         showBarcode: true,
@@ -130,7 +130,7 @@
       };
 
       const state = {
-        time: 2.2,
+        time: 1.4,
         mouseX: 0, mouseY: 0,
         targetMouseX: 0, targetMouseY: 0,
         flash: 0,
@@ -196,48 +196,16 @@
           return fract(p.x * p.y);
         }
 
-        vec2 hash22(vec2 p) {
-          vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
-          p3 += dot(p3, p3.yzx + 33.33);
-          return fract((p3.xx + p3.yz) * p3.zy);
-        }
-
+        // Smooth 2D gradient-style noise (seamless, infinite, zero tiling)
         float vnoise(vec2 p) {
           vec2 i = floor(p);
           vec2 f = fract(p);
-          f = f * f * (3.0 - 2.0 * f);
+          vec2 u = f * f * (3.0 - 2.0 * f);
           float a = hash21(i);
           float b = hash21(i + vec2(1.0, 0.0));
           float c = hash21(i + vec2(0.0, 1.0));
           float d = hash21(i + vec2(1.0, 1.0));
-          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-        }
-
-        // Voronoi crease distance for realistic crumpled paper facets
-        float voronoiCrease(vec2 x) {
-          vec2 n = floor(x);
-          vec2 f = fract(x);
-          float d1 = 8.0, d2 = 8.0;
-          for (int j = -1; j <= 1; j++) {
-            for (int i = -1; i <= 1; i++) {
-              vec2 g = vec2(float(i), float(j));
-              vec2 o = hash22(n + g);
-              vec2 r = g + o - f;
-              float d = dot(r, r);
-              if (d < d1) { d2 = d1; d1 = d; }
-              else if (d < d2) { d2 = d; }
-            }
-          }
-          return sqrt(d2) - sqrt(d1);
-        }
-
-        // Procedural crumpled paper heightmap
-        float paperHeight(vec2 p) {
-          float c1 = smoothstep(0.0, 0.36, voronoiCrease(p * 2.4 + vec2(1.7, 4.1)));
-          float c2 = smoothstep(0.0, 0.32, voronoiCrease(p * 5.2 + vec2(8.3, 2.5)));
-          float c3 = abs(vnoise(p * 9.5 + vec2(3.1, 7.2)) - 0.5) * 2.0;
-          float fold = vnoise(p * 1.4 + vec2(5.2, 1.1));
-          return (c1 * 0.44 + c2 * 0.28 + c3 * 0.16 + fold * 0.12) * uCrinkle;
+          return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
         }
 
         mat2 rot(float a) {
@@ -245,7 +213,71 @@
           return mat2(c, -s, s, c);
         }
 
-        // Signed distance to a 2D polygon defined by 10 vertices (asymmetrical hand-cut 5-point star)
+        vec2 hash22(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.xx + p3.yz) * p3.zy);
+        }
+
+        // Single layer of angular crumpled-paper facets: each cell is a randomly tilted flat paper plane!
+        // Returns vec2(height, creaseEdge)
+        vec2 paperFacetLayer(vec2 x) {
+          vec2 n = floor(x);
+          vec2 f = fract(x);
+          float d1 = 8.0, d2 = 8.0;
+          vec2 bestR = vec2(0.0);
+          vec2 bestId = vec2(0.0);
+          for (int j = -1; j <= 1; j++) {
+            for (int i = -1; i <= 1; i++) {
+              vec2 g = vec2(float(i), float(j));
+              vec2 id = n + g;
+              vec2 o = 0.12 + 0.76 * hash22(id);
+              vec2 r = g + o - f;
+              float d = dot(r, r);
+              if (d < d1) {
+                d2 = d1; d1 = d;
+                bestR = r; bestId = id;
+              } else if (d < d2) {
+                d2 = d;
+              }
+            }
+          }
+          // Random planar tilt per paper facet (real folded paper is made of flat tilted planes!)
+          vec2 tilt = (hash22(bestId + 19.3) - 0.5) * 2.0;
+          float planeH = 0.5 + dot(bestR, tilt) * 0.45 + (hash21(bestId + 7.1) - 0.5) * 0.35;
+          // Sharp angular crease right where two facets fold against each other
+          float edgeDist = sqrt(d2) - sqrt(d1);
+          float crease = smoothstep(0.18, 0.0, edgeDist);
+          float foldH = mix(planeH, 0.42 + 0.25 * hash21(bestId), crease * 0.45);
+          return vec2(foldH, crease);
+        }
+
+        // Authentic seamless crumpled paper heightfield (3 rotated angular facet layers + fine pulp mottle)
+        // Returns vec3(height, sharpCrease, inkMottle)
+        vec3 evalCrumpledPaper(vec2 p) {
+          mat2 R1 = mat2(0.84, -0.54, 0.54, 0.84);
+          mat2 R2 = mat2(0.42,  0.91,-0.91, 0.42);
+
+          // Tiny organic fiber warp so straight paper creases have realistic hand-crushed irregularity
+          vec2 microWarp = vec2(
+            vnoise(p * 11.0 + vec2(1.4, 3.8)) - 0.5,
+            vnoise(p * 11.0 + vec2(6.2, 2.1)) - 0.5
+          ) * 0.045;
+          vec2 q = p + microWarp;
+
+          vec2 L1 = paperFacetLayer(q * 2.45 + vec2(1.3, 4.7));
+          vec2 L2 = paperFacetLayer(R1 * (q * 5.2) + vec2(6.1, 2.9));
+          vec2 L3 = paperFacetLayer(R2 * (q * 11.5) + vec2(3.4, 8.2));
+
+          float h = L1.x * 0.52 + L2.x * 0.32 + L3.x * 0.16;
+          float crease = max(L1.y * 0.72, L2.y * 0.55);
+
+          // Organic dyed-paper ink mottling (no loops!)
+          float mottle = vnoise(p * 3.8 + 1.2) * 0.5 + vnoise(p * 12.0 + 5.7) * 0.32 + vnoise(p * 34.0) * 0.18;
+          return vec3(h, crease, mottle);
+        }
+
+        // Exact 10-vertex asymmetrical cutout star SDF (WebGL1 compliant)
         float sdStar10(vec2 p, vec2 v0, vec2 v1, vec2 v2, vec2 v3, vec2 v4, vec2 v5, vec2 v6, vec2 v7, vec2 v8, vec2 v9) {
           vec2 pts[10];
           pts[0] = v0; pts[1] = v1; pts[2] = v2; pts[3] = v3; pts[4] = v4;
@@ -267,186 +299,210 @@
           return s * sqrt(d);
         }
 
-        // Torn tape strip evaluator: returns vec3(mask, specular, edgeShade)
-        vec3 evalTape(vec2 p, vec2 center, float angle, vec2 halfSize, float seed, vec3 lightDir) {
+        // Realistic matte-satin translucent scotch/masking tape (subtle satin sheen + tiny delicate edge/crease glints)
+        vec4 evalScotchTape(vec2 p, vec2 center, float angle, vec2 halfSize, float seed, vec3 lightDir) {
           vec2 q = rot(-angle) * (p - center);
-          // Irregular torn ends along x
-          float tornL = (vnoise(vec2(q.y * 36.0, seed * 7.1)) - 0.5) * 0.022;
-          float tornR = (vnoise(vec2(q.y * 36.0, seed * 13.4 + 4.0)) - 0.5) * 0.022;
+          // Micro-serrated torn tape ends
+          float tornL = (vnoise(vec2(q.y * 140.0, seed * 7.1)) - 0.5) * 0.008 + (vnoise(vec2(q.y * 38.0, seed)) - 0.5) * 0.012;
+          float tornR = (vnoise(vec2(q.y * 140.0, seed * 13.4 + 4.0)) - 0.5) * 0.008 + (vnoise(vec2(q.y * 38.0, seed + 2.0)) - 0.5) * 0.012;
           float dx = max(-(q.x + halfSize.x + tornL), q.x - (halfSize.x + tornR));
-          float dy = abs(q.y) - halfSize.y + (vnoise(vec2(q.x * 18.0, seed)) - 0.5) * 0.004;
+          float dy = abs(q.y) - halfSize.y + (vnoise(vec2(q.x * 28.0, seed)) - 0.5) * 0.0022;
           float dist = max(dx, dy);
-          float mask = 1.0 - smoothstep(-0.0025, 0.0035, dist);
-          if (mask < 0.005) return vec3(0.0);
+          float mask = 1.0 - smoothstep(-0.0015, 0.002, dist);
+          if (mask < 0.005) return vec4(0.0);
 
-          // Tape diagonal glossy crinkles
-          float wrinkle = sin(q.x * 28.0 + q.y * 19.0 + vnoise(q * 12.0 + seed) * 4.2);
-          float spec = pow(max(0.0, wrinkle * 0.5 + 0.5), 5.0) * (0.45 + 0.55 * max(0.0, lightDir.x * cos(angle) + lightDir.y * sin(angle) + 0.5));
-          float edgeHi = smoothstep(0.012, 0.0, abs(dist));
-          return vec3(mask, spec, edgeHi);
+          // Subtle diagonal cellophane tension sheen (soft & natural, never blobby!)
+          float tension = vnoise(vec2(q.x * 16.0 - q.y * 9.0, q.y * 28.0 + seed * 5.0));
+          float ridge = 1.0 - abs(tension * 2.0 - 1.0);
+          float satin = pow(ridge, 5.0) * 0.55 + pow(ridge, 14.0) * 0.45;
+          float lightCatch = 0.45 + 0.55 * clamp(dot(normalize(vec2(cos(angle), sin(angle))), lightDir.xy) * 0.5 + 0.5, 0.0, 1.0);
+          float adhesive = 0.84 + 0.16 * vnoise(q * 65.0 + seed);
+          float edgeLip = smoothstep(0.006, 0.0, abs(dist));
+          return vec4(mask, satin * lightCatch, adhesive, edgeLip);
         }
 
-        // Authentic tiny white barcode sticker near bottom-right
+        // Wrinkled matte red crepe/gaffer paper tape (uses rotated ridged folds — authentic crushed tape!)
+        vec4 evalRedTape(vec2 p, vec2 center, float angle, vec2 halfSize, float seed, vec3 lightDir) {
+          vec2 q = rot(-angle) * (p - center);
+          float tornL = (vnoise(vec2(q.y * 55.0, seed * 9.3)) - 0.5) * 0.026;
+          float tornR = (vnoise(vec2(q.y * 55.0, seed * 4.7 + 1.0)) - 0.5) * 0.026;
+          float dx = max(-(q.x + halfSize.x + tornL), q.x - (halfSize.x + tornR));
+          float dy = abs(q.y) - halfSize.y + (vnoise(vec2(q.x * 24.0, seed)) - 0.5) * 0.006;
+          float dist = max(dx, dy);
+          float mask = 1.0 - smoothstep(-0.0018, 0.0022, dist);
+          if (mask < 0.005) return vec4(0.0);
+
+          // Angular diagonal creases on matte red crepe paper tape
+          vec2 rq = rot(0.42 + seed) * (q * 11.0);
+          vec2 fl = paperFacetLayer(rq);
+          float crinkle = clamp(fl.x * 0.8 + 0.12, 0.0, 1.0);
+          float fiber = vnoise(q * 160.0 + seed);
+          float lit = 0.72 + 0.32 * clamp(dot(normalize(vec2(fl.x - 0.5, fl.y - 0.3)), lightDir.xy) * 0.5 + 0.5, 0.0, 1.0);
+          return vec4(mask, crinkle, fiber, lit);
+        }
+
+        // Crisp authentic white barcode sticker
         vec4 evalBarcode(vec2 p, vec2 center, vec2 halfSize) {
           vec2 q = p - center;
-          // Slight torn paper edge
-          float tear = (vnoise(q * 95.0) - 0.5) * 0.003;
+          float tear = (vnoise(q * 110.0) - 0.5) * 0.002;
           vec2 d = abs(q) - halfSize + tear;
           float box = max(d.x, d.y);
-          float mask = 1.0 - smoothstep(-0.0015, 0.002, box);
+          float mask = 1.0 - smoothstep(-0.0012, 0.0018, box);
           if (mask < 0.005) return vec4(0.0);
 
           vec2 uv = (q / halfSize) * 0.5 + 0.5;
-          vec3 col = vec3(0.92, 0.91, 0.89);
-
-          // Vertical barcode lines
-          if (uv.x > 0.14 && uv.x < 0.86 && uv.y > 0.24 && uv.y < 0.86) {
-            float barIdx = floor((uv.x - 0.14) / 0.72 * 38.0);
-            float bar = step(0.46, hash21(vec2(barIdx, 19.7)));
-            // Guard bars at edges & center
-            if (barIdx < 2.0 || barIdx > 35.0 || abs(barIdx - 18.5) < 1.0) bar = 1.0;
-            col = mix(col, vec3(0.12, 0.13, 0.15), bar * 0.88);
-          } else if (uv.x > 0.18 && uv.x < 0.82 && uv.y > 0.09 && uv.y < 0.20) {
-            // Tiny micro-digits hint
-            float digitIdx = floor((uv.x - 0.18) / 0.64 * 16.0);
+          vec3 col = vec3(0.91, 0.90, 0.87);
+          if (uv.x > 0.12 && uv.x < 0.88 && uv.y > 0.25 && uv.y < 0.86) {
+            float barIdx = floor((uv.x - 0.12) / 0.76 * 40.0);
+            float bar = step(0.45, hash21(vec2(barIdx, 19.7)));
+            if (barIdx < 2.0 || barIdx > 37.0 || abs(barIdx - 19.5) < 1.0) bar = 1.0;
+            col = mix(col, vec3(0.14, 0.14, 0.15), bar * 0.9);
+          } else if (uv.x > 0.16 && uv.x < 0.84 && uv.y > 0.08 && uv.y < 0.20) {
+            float digitIdx = floor((uv.x - 0.16) / 0.68 * 18.0);
             float dotChar = step(0.35, hash21(vec2(digitIdx, 7.3)));
-            col = mix(col, vec3(0.22), dotChar * 0.55);
+            col = mix(col, vec3(0.24), dotChar * 0.6);
           }
-
-          return vec4(col, mask * 0.94);
+          return vec4(col, mask * 0.95);
         }
 
         void main() {
           vec2 uv = vUv;
           float aspect = uRes.x / max(1.0, uRes.y);
-          vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);
+          // Horizontal desktop-first coordinate space: y in [-0.5, 0.5], x in [-0.5*aspect, 0.5*aspect]
+          vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / max(1.0, uRes.y);
 
-          // Optional stop-motion zine frame stepping blended smoothly with continuous time
           float steppedTime = floor(uTime * 6.0) / 6.0;
           float animT = mix(uTime, steppedTime, clamp(uZine, 0.0, 1.0));
+          vec2 jitter = (vec2(hash21(vec2(steppedTime, 1.3)), hash21(vec2(steppedTime, 7.9))) - 0.5) * 0.0024 * uZine;
+          vec2 mp = p + jitter - uMouse * 0.014;
 
-          // Subtle analog poster micro-drift
-          vec2 jitter = (vec2(hash21(vec2(steppedTime, 1.3)), hash21(vec2(steppedTime, 7.9))) - 0.5) * 0.004 * uZine;
-          vec2 mp = p + jitter - uMouse * 0.018;
-
-          // Dynamic raking gallery spotlight (sweeps + follows mouse)
-          float sweepA = animT * uLightSpeed * 0.55;
+          // Raking gallery spotlight sweeping smoothly across the crumpled paper
+          float sweepA = animT * uLightSpeed * 0.45;
           vec3 lightDir = normalize(vec3(
-            cos(sweepA) * 0.65 + uMouse.x * 0.85,
-            sin(sweepA * 0.7) * 0.45 + uMouse.y * 0.75 + 0.35,
-            1.15
+            cos(sweepA) * 0.62 + uMouse.x * 0.88,
+            sin(sweepA * 0.72) * 0.45 + uMouse.y * 0.75 + 0.32,
+            0.95
           ));
 
-          // Compute crumpled paper normal via finite differences
-          float eps = 0.0045;
-          float hC = paperHeight(mp);
-          float hX = paperHeight(mp + vec2(eps, 0.0));
-          float hY = paperHeight(mp + vec2(0.0, eps));
-          vec3 normal = normalize(vec3((hC - hX) * 5.2, (hC - hY) * 5.2, 1.0));
+          // Seamless real crumpled paper surface & normal
+          vec3 paperC = evalCrumpledPaper(mp);
+          float eps = 0.0055;
+          float hX = evalCrumpledPaper(mp + vec2(eps, 0.0)).x;
+          float hY = evalCrumpledPaper(mp + vec2(0.0, eps)).x;
+          float slope = 3.2 * uCrinkle;
+          vec3 normal = normalize(vec3((paperC.x - hX) * slope, (paperC.x - hY) * slope, 1.0));
 
-          // Base crumpled paper lighting
-          float diff = max(0.0, dot(normal, lightDir));
-          vec3 halfV = normalize(lightDir + vec3(0.0, 0.0, 1.0));
-          float ridgeSpec = pow(max(0.0, dot(normal, halfV)), 22.0) * 0.28 * uCrinkle;
-          float creaseAO = mix(0.62, 1.15, clamp(hC / max(0.001, uCrinkle), 0.0, 1.0));
+          // True matte paper shading (angular crushed-paper facets, zero plastic sheen, zero curved loops!)
+          float ndl = max(0.0, dot(normal, lightDir));
+          float matteDiff = 0.38 + 0.78 * pow(ndl * 0.88 + 0.12, 1.15);
+          float foldAO = mix(0.76, 1.16, clamp(paperC.x, 0.0, 1.0));
+          float inkMottle = mix(0.76, 1.16, clamp(paperC.z, 0.0, 1.0));
 
-          // Fine paper fiber tooth
-          float tooth = (vnoise(mp * 95.0) - 0.5) * 0.08 + (hash21(gl_FragCoord.xy * 0.7) - 0.5) * 0.06 * uGrain;
-          vec3 col = uPaper * (0.48 + 0.78 * diff) * creaseAO;
-          col += mix(uPaper * 1.4, vec3(0.55, 0.72, 1.0), 0.22) * ridgeSpec;
-          col += tooth * (0.28 + 0.35 * uPaper);
+          // Multi-scale physical paper tooth & fibrous grain
+          float f1 = vnoise(mp * 150.0) - 0.5;
+          float f2 = vnoise(mp * 360.0 + 13.4) - 0.5;
+          float microFiber = (f1 * 0.62 + f2 * 0.38) * 0.24 * uGrain;
 
-          // Soft spotlight falloff across the poster
-          float spot = exp(-dot(mp - lightDir.xy * 0.28, mp - lightDir.xy * 0.28) * 1.35);
-          col *= 0.82 + 0.34 * spot + uFlash * 0.26 + uAudio * 0.14;
+          vec3 col = uPaper * matteDiff * foldAO * inkMottle;
+          // Subtle dusty white ink-wear ONLY along sharp paper fold creases
+          float scuff = smoothstep(0.62, 0.96, paperC.y) * uCrinkle;
+          col = mix(col, mix(uPaper * 1.45, vec3(0.78, 0.84, 0.95), 0.24), scuff * 0.16);
+          col += microFiber * (0.20 + 0.42 * uPaper);
 
-          // Asymmetrical punk-zine 5-point cutout star (faithful to Image 2 silhouette)
-          float breath = 1.0 + sin(animT * 1.1) * 0.012 + uAudio * 0.035 + uFlash * 0.025;
-          float rotRad = uRot * 0.01745329 + sin(animT * 0.45) * 0.018;
-          vec2 sp = rot(-rotRad) * (mp / max(0.35, uScale * breath));
+          // Soft spotlight falloff
+          float lamp = exp(-dot(mp - lightDir.xy * 0.30, mp - lightDir.xy * 0.30) * 0.85);
+          col *= 0.82 + 0.30 * lamp + uFlash * 0.22 + uAudio * 0.12;
 
-          // 10 vertices (outer tips & inner valleys — expressive asymmetrical star like Image 2)
-          vec2 v0 = vec2(-0.01,  0.22); // top tip
-          vec2 v1 = vec2( 0.06,  0.07);
-          vec2 v2 = vec2( 0.34,  0.02); // elongated right tip
-          vec2 v3 = vec2( 0.09, -0.06);
-          vec2 v4 = vec2( 0.13, -0.32); // elongated lower-right tip
-          vec2 v5 = vec2(-0.04, -0.10);
-          vec2 v6 = vec2(-0.26, -0.13); // lower-left tip
-          vec2 v7 = vec2(-0.14,  0.01);
-          vec2 v8 = vec2(-0.24,  0.14); // upper-left tip
-          vec2 v9 = vec2(-0.08,  0.10);
+          // =====================================================================
+          // Asymmetrical Hand-Cut Speckled Kraft Star (16:9 horizontal hero)
+          // =====================================================================
+          float breath = 1.0 + sin(animT * 0.95) * 0.008 + uAudio * 0.024 + uFlash * 0.018;
+          float rotRad = uRot * 0.01745329 + sin(animT * 0.38) * 0.010;
+          vec2 sp = rot(-rotRad) * (mp / max(0.35, uScale * breath * 0.94));
+
+          vec2 v0 = vec2(-0.02,  0.24);
+          vec2 v1 = vec2( 0.055, 0.075);
+          vec2 v2 = vec2( 0.38,  0.015);
+          vec2 v3 = vec2( 0.095,-0.065);
+          vec2 v4 = vec2( 0.135,-0.34);
+          vec2 v5 = vec2(-0.045,-0.11);
+          vec2 v6 = vec2(-0.275,-0.145);
+          vec2 v7 = vec2(-0.15,  0.01);
+          vec2 v8 = vec2(-0.255, 0.145);
+          vec2 v9 = vec2(-0.085, 0.105);
 
           float dStar = sdStar10(sp, v0, v1, v2, v3, v4, v5, v6, v7, v8, v9);
-          float dStarShadow = sdStar10(sp - vec2(0.012, -0.014), v0, v1, v2, v3, v4, v5, v6, v7, v8, v9);
+          float dStarSh = sdStar10(sp - vec2(0.008, -0.010), v0, v1, v2, v3, v4, v5, v6, v7, v8, v9);
 
-          // Soft contact shadow under cutout star
-          float starShadow = (1.0 - smoothstep(-0.005, 0.032, dStarShadow)) * 0.45;
+          float starShadow = (1.0 - smoothstep(-0.003, 0.018, dStarSh)) * 0.44;
           col *= 1.0 - starShadow;
 
-          // Star interior + vivid burnt-orange cutout border
-          float starMask = 1.0 - smoothstep(-0.003, 0.003, dStar);
+          float roughEdge = (vnoise(sp * 170.0) - 0.5) * 0.0022;
+          float starMask = 1.0 - smoothstep(-0.002, 0.002, dStar + roughEdge);
           if (starMask > 0.001) {
-            float borderW = 0.0145;
-            float borderMask = smoothstep(-borderW - 0.003, -borderW + 0.003, dStar);
+            float borderW = 0.0155;
+            float borderMask = smoothstep(-borderW - 0.0025, -borderW + 0.0025, dStar + roughEdge);
 
-            // Textured kraft/metallic-silver paper fill with subtle crease transfer & speckles
-            float speckle = (vnoise(sp * 80.0) - 0.5) * 0.16 + (vnoise(sp * 240.0) - 0.5) * 0.12;
-            float starCrease = mix(0.84, 1.12, clamp(hC / max(0.001, uCrinkle), 0.0, 1.0));
-            float starSheen = pow(max(0.0, dot(normalize(normal + vec3(0.0, 0.0, 0.8)), halfV)), 14.0) * 0.25;
+            float kraftSpeck = (vnoise(sp * 140.0) - 0.5) * 0.24 + (hash21(floor(sp * 460.0)) - 0.5) * 0.18;
+            float darkFlecks = smoothstep(0.75, 0.94, vnoise(sp * 260.0 + 9.2)) * 0.24;
+            float starCrease = mix(0.76, 1.14, clamp(paperC.x, 0.0, 1.0)) * (0.58 + 0.52 * matteDiff);
 
-            vec3 fillCol = uStar * (0.76 + 0.36 * diff) * starCrease + speckle * 0.42 + starSheen;
-            // Warm glowing orange border (subtle audio pulse)
-            vec3 edgeCol = uBorder * (0.95 + 0.35 * diff + uAudio * 0.45 + uFlash * 0.4);
+            vec3 fillCol = uStar * starCrease + kraftSpeck * 0.52 - darkFlecks * vec3(0.32, 0.26, 0.20);
+            fillCol = mix(fillCol, fillCol * 1.15 + 0.04, scuff * 0.18);
+
+            float inkRough = 0.84 + 0.28 * vnoise(sp * 115.0);
+            vec3 edgeCol = uBorder * inkRough * (0.76 + 0.36 * matteDiff + uAudio * 0.35 + uFlash * 0.30);
             vec3 starCol = mix(fillCol, edgeCol, borderMask);
             col = mix(col, starCol, starMask);
           }
 
-          // Translucent blue masking tape & torn crimson tape strips
+          // =====================================================================
+          // Translucent Blue Scotch Tape & Torn Crinkled Red Tape (16:9 balanced)
+          // =====================================================================
           if (uShowTape > 0.5) {
-            // 1. Top star-tip translucent blue tape
-            vec3 t1 = evalTape(sp, vec2(-0.01, 0.22), -0.18, vec2(0.055, 0.036), 1.4, lightDir);
-            // 2. Lower-left star-tip translucent blue tape
-            vec3 t2 = evalTape(sp, vec2(-0.24, -0.13), -0.62, vec2(0.12, 0.040), 2.7, lightDir);
-            // 3. Bottom-right star-tip translucent blue tape
-            vec3 t3 = evalTape(sp, vec2(0.09, -0.29), 0.24, vec2(0.11, 0.042), 3.9, lightDir);
-            // 4. Upper-right diagonal translucent blue tape
-            vec3 t4 = evalTape(mp, vec2(0.42 * min(aspect, 1.35), 0.26), -0.68, vec2(0.15, 0.046), 5.1, lightDir);
+            float xEdge = min(aspect * 0.5, 0.88);
 
-            vec3 tBlue = max(max(t1, t2), max(t3, t4));
+            vec4 t1 = evalScotchTape(sp, vec2(-0.015, 0.235), -0.15, vec2(0.054, 0.035), 1.4, lightDir);
+            vec4 t2 = evalScotchTape(sp, vec2(-0.245, -0.145), -0.64, vec2(0.125, 0.037), 2.7, lightDir);
+            vec4 t3 = evalScotchTape(sp, vec2(0.115, -0.305), 0.22, vec2(0.115, 0.040), 3.9, lightDir);
+            vec4 t4 = evalScotchTape(mp, vec2(xEdge * 0.68, 0.25), -0.66, vec2(0.165, 0.045), 5.1, lightDir);
+
+            vec4 tBlue = max(max(t1, t2), max(t3, t4));
             if (tBlue.x > 0.005) {
-              vec3 tapeRGB = mix(col, uTapeA * (0.72 + 0.52 * diff), 0.54);
-              tapeRGB += vec3(0.88, 0.94, 1.0) * (tBlue.y * 0.38 * uGloss + tBlue.z * 0.14);
-              col = mix(col, tapeRGB, tBlue.x * 0.9);
+              // Subtle foggy translucent blue tape that lets crumpled paper & star show naturally through
+              vec3 underTint = mix(col, uTapeA * (0.58 + 0.48 * matteDiff) * tBlue.z, 0.42);
+              // Delicate satin glint & crisp tape rim
+              underTint += vec3(0.86, 0.93, 1.0) * (tBlue.y * 0.24 * uGloss + tBlue.w * 0.11);
+              col = mix(col, underTint, tBlue.x * 0.90);
             }
 
-            // 5. Left edge torn crimson red tape scrap
-            vec3 r1 = evalTape(mp, vec2(-0.46 * min(aspect, 1.35), -0.22), 0.58, vec2(0.14, 0.055), 7.3, lightDir);
-            // 6. Right edge torn crimson red tape scrap
-            vec3 r2 = evalTape(mp, vec2(0.49 * min(aspect, 1.35), -0.04), 0.22, vec2(0.10, 0.052), 9.2, lightDir);
+            // Left & right edge torn wrinkled red crepe paper tape (peeking naturally from edges like photo!)
+            vec4 r1 = evalRedTape(mp, vec2(-xEdge * 0.86, -0.22), 0.52, vec2(0.16, 0.056), 7.3, lightDir);
+            vec4 r2 = evalRedTape(mp, vec2(xEdge * 0.90, -0.05), 0.18, vec2(0.14, 0.052), 9.2, lightDir);
 
-            vec3 tRed = max(r1, r2);
+            vec4 tRed = (r1.x > r2.x) ? r1 : r2;
             if (tRed.x > 0.005) {
-              float redCrinkle = mix(0.75, 1.15, vnoise(mp * 22.0 + 4.1));
-              vec3 redRGB = uTapeB * (0.65 + 0.55 * diff) * redCrinkle + vec3(1.0, 0.78, 0.72) * tRed.y * 0.16 * uGloss;
-              col = mix(col, redRGB, tRed.x * 0.96);
+              float redShade = mix(0.58, 1.18, tRed.y) * tRed.w * (0.68 + 0.42 * matteDiff);
+              vec3 redRGB = uTapeB * redShade + (tRed.z - 0.5) * 0.09;
+              redRGB += vec3(0.95, 0.68, 0.60) * smoothstep(0.76, 0.98, tRed.y) * 0.14 * uGloss;
+              col = mix(col, redRGB, tRed.x * 0.97);
             }
           }
 
-          // Authentic tiny white barcode sticker in lower-right area
+          // Tiny white barcode sticker in lower-right
           if (uShowBarcode > 0.5) {
-            vec2 bcPos = vec2(0.32 * min(aspect, 1.35), -0.38);
-            vec4 bc = evalBarcode(mp, bcPos, vec2(0.068, 0.026));
+            float bx = min(aspect * 0.5 - 0.12, 0.68);
+            vec4 bc = evalBarcode(mp, vec2(bx, -0.37), vec2(0.068, 0.025));
             if (bc.a > 0.005) {
-              vec3 bcLit = bc.rgb * (0.85 + 0.22 * diff);
+              vec3 bcLit = bc.rgb * (0.82 + 0.22 * matteDiff) * mix(0.92, 1.05, clamp(paperC.x, 0.0, 1.0));
               col = mix(col, bcLit, bc.a);
             }
           }
 
-          // Subtle analog film grain + gentle vignette
-          float filmGrain = (hash21(gl_FragCoord.xy + fract(animT * 17.3)) - 0.5) * 0.055 * uGrain;
-          float vig = 1.0 - 0.24 * dot(uv - 0.5, uv - 0.5) * 2.0;
-          col = col * vig + filmGrain;
+          // Fine analog paper/scan grain + gentle edge vignette
+          float scanGrain = (hash21(gl_FragCoord.xy + fract(animT * 11.7)) - 0.5) * 0.052 * uGrain;
+          float vig = 1.0 - 0.18 * dot(uv - 0.5, uv - 0.5) * 1.9;
+          col = col * vig + scanGrain;
 
           col = max(col, vec3(0.0));
           gl_FragColor = vec4(col, 1.0);
@@ -577,7 +633,7 @@
         { k: "crinkleDepth",     label: "Paper Crinkle",     min: 0.2,  max: 1.8, step: 0.05, fmt: v => v.toFixed(2) },
         { k: "lightSpeed",       label: "Light Sweep Speed", min: 0.0,  max: 2.5, step: 0.05, fmt: v => v.toFixed(2) },
         { k: "tapeGloss",        label: "Tape Gloss",        min: 0.0,  max: 2.0, step: 0.05, fmt: v => v.toFixed(2) },
-        { k: "grainAmount",      label: "Analog Grain",      min: 0.0,  max: 1.5, step: 0.05, fmt: v => v.toFixed(2) },
+        { k: "grainAmount",      label: "Paper Grain",       min: 0.0,  max: 1.5, step: 0.05, fmt: v => v.toFixed(2) },
         { k: "zineMotion",       label: "Zine Stop-Motion",  min: 0.0,  max: 1.0, step: 0.05, fmt: v => v.toFixed(2) },
         { k: "mouseInfluence",   label: "Mouse Light",       min: 0.0,  max: 2.0, step: 0.05, fmt: v => v.toFixed(2) },
         { k: "audioSensitivity", label: "Audio Sensitivity", min: 0.0,  max: 3.0, step: 0.05, fmt: v => v.toFixed(2) }
